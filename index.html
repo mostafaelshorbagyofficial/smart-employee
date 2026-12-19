@@ -368,6 +368,7 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
         <button class="tog-btn active" id="tog-12" onclick="toggleView('12')">نوبات 12 ساعة</button>
         <button class="tog-btn" id="tog-inc" onclick="toggleIncompleteOnly()">الأيام الناقصة فقط</button>
         <input type="text" id="rev-search" class="search-in" placeholder="🔍 بحث باليوم أو اسم الفرد..." style="max-width:250px">
+        <button class="btn btn-danger btn-sm" style="margin-right:auto" onclick="confirmClearSchedule()">🗑️ تصفير الجدول</button>
       </div>
 
       <div class="tbl-wrap">
@@ -1508,6 +1509,37 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     closeDialog();
     goPhase(1);
     toast('تمت إعادة الضبط', 'success');
+  };
+
+  window.confirmClearSchedule = function() {
+    const total = state.schedule.reduce((s, d) => s + d.assignments.length, 0);
+    const hasNotes = state.schedule.some(d => (d.note || '').trim().length > 0);
+    if (total === 0 && !hasNotes) {
+      toast('الجدول فارغ بالفعل', 'info');
+      return;
+    }
+    const locked = state.schedule.reduce((s, d) => s + d.assignments.filter(a => a.locked).length, 0);
+    openDialog(
+      'تأكيد تصفير الجدول',
+      `<p>سيتم مسح جميع النوبات الموزعة في شهر <strong>${MONTHS_AR[state.month]} ${state.year}</strong> مع الإبقاء على قائمة الموظفين وحصصهم وإعداداتك كما هي.</p>
+       ${locked > 0 ? `<p style="margin-top:6px;color:#b45309;font-size:12.5px">يوجد حالياً <strong>${locked}</strong> تعيين مقفل 🔒.</p>` : ''}
+       <p style="margin-top:6px;font-size:12px;color:#64748b">يمكنك التراجع في أي وقت من زر «↺ تراجع».</p>`,
+      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+       ${locked > 0 ? `<button class="btn btn-blue btn-sm" onclick="doClearSchedule(true)">تصفير غير المقفلين فقط</button>` : ''}
+       <button class="btn btn-danger-solid btn-sm" onclick="doClearSchedule(false)">🗑️ تصفير الجدول بالكامل</button>`
+    );
+  };
+
+  window.doClearSchedule = function(keepLocked) {
+    savePrevSnapshot();
+    state.schedule.forEach(d => {
+      d.assignments = keepLocked ? d.assignments.filter(a => a.locked) : [];
+      if (!keepLocked) d.note = '';
+    });
+    saveState();
+    closeDialog();
+    renderReviewTable();
+    toast(keepLocked ? 'تم تصفير التعيينات غير المقفلة' : 'تم تصفير الجدول بالكامل', 'success');
   };
 
   // Review & Bulk Modal Handlers
