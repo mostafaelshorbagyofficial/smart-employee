@@ -106,7 +106,10 @@ button,input,select,textarea{font-family:inherit;font-size:inherit}
 .val-strip.warning{background:#fffbeb;border-color:#fcd34d;color:#92400e}
 .val-strip.error{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
 .val-strip-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700}
-.val-details{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.08);max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.val-details{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.08);max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.val-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.val-tab{padding:3px 9px;border-radius:3px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11.5px;font-weight:700;cursor:pointer}
+.val-tab.active{background:#1F4E79;color:#fff;border-color:#1F4E79}
 .val-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:3px 6px;background:rgba(255,255,255,.7);border-radius:3px}
 
 /* Review Table (Preserves Original V3 Table Simplicity) */
@@ -526,6 +529,7 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     incompleteOnly: false,
     revSearch: '',
     valExpanded: false,
+    valTab: 'all',
     bulkDayIndex: -1,
     bulkShift: '24',
     bulkSearch: '',
@@ -876,29 +880,67 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     const errors = [], warnings = [];
     const expected = daysInMonth(state.year, state.month);
     if (state.schedule.length !== expected) {
-      errors.push({ msg: `عدد أيام الجدول (${state.schedule.length}) لا يطابق الشهر (${expected})`, dayIndex: null });
+      errors.push({ cat: 'dup', msg: `عدد أيام الجدول (${state.schedule.length}) لا يطابق الشهر (${expected})`, dayIndex: null });
     }
+
     const counts = getEmployeeCounts();
+    const empDaysMap = new Map();
+    state.employees.forEach(e => empDaysMap.set(e.id, []));
+
     state.schedule.forEach((day, di) => {
       const seen = new Set();
       let c24 = 0, c12 = 0;
       day.assignments.forEach(a => {
         const emp = getEmp(a.empId);
-        if (!emp) { errors.push({ msg: `يوم ${day.day}: فرد غير موجود`, dayIndex: di }); return; }
-        if (seen.has(a.empId)) errors.push({ msg: `يوم ${day.day}: تكرار ${emp.name}`, dayIndex: di });
+        if (!emp) { errors.push({ cat: 'dup', msg: `يوم ${day.day}: فرد غير موجود`, dayIndex: di }); return; }
+        if (seen.has(a.empId)) {
+          errors.push({ cat: 'dup', msg: `مكرر في يوم ${day.day}: ${emp.name} مُعيّن أكثر من مرة في نفس اليوم`, dayIndex: di });
+        } else {
+          empDaysMap.get(a.empId).push({ day: day.day, di, type: a.type });
+        }
         seen.add(a.empId);
         if (a.type === '24') c24++; else if (a.type === '12') c12++;
-        else errors.push({ msg: `يوم ${day.day}: نوع نوبة غير صالح`, dayIndex: di });
+        else errors.push({ cat: 'dup', msg: `يوم ${day.day}: نوع نوبة غير صالح`, dayIndex: di });
       });
-      if (c24 > state.settings.perDay24) errors.push({ msg: `يوم ${day.day}: تجاوز حد 24س (${c24}/${state.settings.perDay24})`, dayIndex: di });
-      else if (c24 < state.settings.perDay24) warnings.push({ msg: `يوم ${day.day}: نقص في 24س (${c24}/${state.settings.perDay24})`, dayIndex: di });
-      if (c12 > state.settings.perDay12) errors.push({ msg: `يوم ${day.day}: تجاوز حد 12س (${c12}/${state.settings.perDay12})`, dayIndex: di });
+      if (c24 > state.settings.perDay24) errors.push({ cat: 'dup', msg: `يوم ${day.day}: تجاوز حد 24س (${c24}/${state.settings.perDay24})`, dayIndex: di });
+      else if (c24 < state.settings.perDay24) warnings.push({ cat: 'day_missing', msg: `يوم ${day.day} (${dayNameAr(state.year, state.month, day.day)}): نقص في 24س (${c24}/${state.settings.perDay24})`, dayIndex: di });
+      if (c12 > state.settings.perDay12) errors.push({ cat: 'dup', msg: `يوم ${day.day}: تجاوز حد 12س (${c12}/${state.settings.perDay12})`, dayIndex: di });
     });
+
+    // Check consecutive days worked per employee (by name!)
+    state.employees.forEach(e => {
+      const worked = (empDaysMap.get(e.id) || []).sort((a, b) => a.day - b.day);
+      for (let i = 1; i < worked.length; i++) {
+        if (worked[i].day === worked[i - 1].day + 1) {
+          warnings.push({
+            cat: 'consec',
+            msg: `${e.name}: اشتغل يومين متتاليين (يوم ${worked[i - 1].day} [${worked[i - 1].type}س] ويوم ${worked[i].day} [${worked[i].type}س])`,
+            dayIndex: worked[i].di
+          });
+        }
+      }
+    });
+
+    // Check each employee's fixed quota (6x24 + 1x12) — excess & missing by name!
     state.employees.forEach(e => {
       const r = counts.get(e.id) || { a24: 0, a12: 0 };
-      if (r.a24 > e.max24) errors.push({ msg: `${e.name}: تجاوز حصة 24س (${r.a24}/${e.max24})`, dayIndex: null });
-      if (r.a12 > e.max12) errors.push({ msg: `${e.name}: تجاوز حصة 12س (${r.a12}/${e.max12})`, dayIndex: null });
+      if (r.a24 > e.max24) errors.push({ cat: 'dup', msg: `${e.name}: تجاوز حصة 24س (${r.a24}/${e.max24})`, dayIndex: null });
+      if (r.a12 > e.max12) errors.push({ cat: 'dup', msg: `${e.name}: تجاوز حصة 12س (${r.a12}/${e.max12})`, dayIndex: null });
+
+      const miss24 = Math.max(0, e.max24 - r.a24);
+      const miss12 = Math.max(0, e.max12 - r.a12);
+      if (miss24 > 0 || miss12 > 0) {
+        const parts = [];
+        if (miss24 > 0) parts.push(`${miss24} نوبة 24س`);
+        if (miss12 > 0) parts.push(`${miss12} نوبة 12س`);
+        warnings.push({
+          cat: 'emp_missing',
+          msg: `${e.name}: ناقص له ${parts.join(' + ')} (الحالي: 24س ${r.a24}/${e.max24} | 12س ${r.a12}/${e.max12})`,
+          dayIndex: null
+        });
+      }
     });
+
     const status = errors.length ? 'error' : warnings.length ? 'warning' : 'complete';
     return { status, errors, warnings };
   }
@@ -1170,24 +1212,38 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
       ...val.errors.map(x => ({ ...x, lvl: 'err' })),
       ...val.warnings.map(x => ({ ...x, lvl: 'warn' }))
     ];
-    const label = val.status === 'complete'
-      ? '✓ الجدول مكتمل وسليم — جميع الأيام والحصص مطابقة للقواعد.'
-      : val.status === 'error'
-        ? `✕ يوجد ${val.errors.length} خطأ و ${val.warnings.length} تنبيه في الجدول.`
-        : `⚠ الجدول خالٍ من الأخطاء، ويوجد ${val.warnings.length} تنبيه (نقص تغطية).`;
+    const cntDup = issues.filter(x => x.cat === 'dup').length;
+    const cntConsec = issues.filter(x => x.cat === 'consec').length;
+    const cntEmp = issues.filter(x => x.cat === 'emp_missing').length;
+    const cntDay = issues.filter(x => x.cat === 'day_missing').length;
 
+    const label = val.status === 'complete'
+      ? '✓ الجدول مكتمل وسليم — لا يوجد مكرر، لا يوجد يومان متتاليان، وجميع الأفراد أتمّوا 6×24 + 1×12.'
+      : `تقرير الفحص: مكرر/تجاوز (${cntDup}) | يومان متتاليان (${cntConsec}) | أفراد ناقصون (${cntEmp}) | أيام ناقصة (${cntDay})`;
+
+    const tabsHtml = (ui.valExpanded && issues.length) ? `<div class="val-tabs">
+      <button class="val-tab${ui.valTab === 'all' ? ' active' : ''}" onclick="setValTab('all')">الكل (${issues.length})</button>
+      <button class="val-tab${ui.valTab === 'dup' ? ' active' : ''}" onclick="setValTab('dup')">🔴 مكرر / تجاوز (${cntDup})</button>
+      <button class="val-tab${ui.valTab === 'consec' ? ' active' : ''}" onclick="setValTab('consec')">🔁 يومين متتاليين (${cntConsec})</button>
+      <button class="val-tab${ui.valTab === 'emp_missing' ? ' active' : ''}" onclick="setValTab('emp_missing')">👤 أفراد ناقصين (${cntEmp})</button>
+      <button class="val-tab${ui.valTab === 'day_missing' ? ' active' : ''}" onclick="setValTab('day_missing')">📅 أيام ناقصة (${cntDay})</button>
+    </div>` : '';
+
+    const shown = ui.valTab === 'all' ? issues : issues.filter(x => x.cat === ui.valTab);
     const details = (ui.valExpanded && issues.length)
-      ? `<div class="val-details">${issues.slice(0, 40).map(it =>
-          `<div class="val-row">
-            <span>${it.lvl === 'err' ? '🔴' : '🟠'} ${esc(it.msg)}</span>
+      ? `${tabsHtml}<div class="val-details">${shown.length ? shown.map(it => {
+          const ico = it.cat === 'dup' ? '🔴' : it.cat === 'consec' ? '🔁' : it.cat === 'emp_missing' ? '👤' : '📅';
+          return `<div class="val-row">
+            <span>${ico} ${esc(it.msg)}</span>
             ${it.dayIndex !== null ? `<button class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px" onclick="scrollToDayRow(${it.dayIndex})">انتقال</button>` : ''}
-          </div>`).join('')}</div>`
+          </div>`;
+        }).join('') : '<div class="val-row" style="color:#059669;font-weight:700">✓ لا توجد ملاحظات في هذا القسم</div>'}</div>`
       : '';
 
     el.innerHTML = `<div class="val-strip ${val.status}">
       <div class="val-strip-top">
         <span>${label}</span>
-        ${issues.length ? `<button class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.5px" onclick="toggleValDetails()">${ui.valExpanded ? 'إخفاء التفاصيل' : 'عرض التفاصيل (' + issues.length + ')'}</button>` : ''}
+        ${issues.length ? `<button class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.5px" onclick="toggleValDetails()">${ui.valExpanded ? 'إخفاء التفاصيل' : 'عرض التفاصيل بالأسماء (' + issues.length + ')'}</button>` : ''}
       </div>
       ${details}
     </div>`;
@@ -1557,6 +1613,11 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
 
   window.toggleValDetails = function() {
     ui.valExpanded = !ui.valExpanded;
+    renderValidationStrip();
+  };
+
+  window.setValTab = function(tab) {
+    ui.valTab = tab;
     renderValidationStrip();
   };
 
