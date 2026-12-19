@@ -303,9 +303,9 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
 
     <div class="section">
       <div class="section-title">
-        <span>الأفراد وعدد نوباتهم (29 فرداً)</span>
+        <span id="emp-section-title">الأفراد وعدد نوباتهم (29 فرداً)</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn btn-outline btn-sm" onclick="openAddEmployeeModal()">+ إضافة فرد</button>
+          <button class="btn btn-green btn-sm" onclick="openAddEmployeeModal()">+ إضافة فرد جديد</button>
           <button class="btn btn-outline btn-sm" onclick="confirmRestoreDefaults()">↺ استعادة الـ 29 الأصليين</button>
         </div>
       </div>
@@ -1110,7 +1110,10 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
       return `<div class="pcard${has ? ' has-shifts' : ''}">
         <div class="pcard-top">
           <div class="pcard-name">${esc(e.name)}</div>
-          <button class="pcard-edit" title="تعديل الاسم والحدود" onclick="openEditEmp('${e.id}')">✎</button>
+          <div style="display:flex;gap:2px;align-items:center">
+            <button class="pcard-edit" title="تعديل الاسم والحدود" onclick="openEditEmp('${e.id}')">✎</button>
+            <button class="pcard-edit" style="color:#dc2626" title="حذف الفرد" onclick="confirmDeleteEmp('${e.id}')">×</button>
+          </div>
         </div>
         <div class="pcard-badges">
           <span class="badge b24">24س: ${rec.a24}/${e.max24}</span>
@@ -1125,6 +1128,8 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
       </div>`;
     }).join('');
 
+    const titleEl = document.getElementById('emp-section-title');
+    if (titleEl) titleEl.textContent = `الأفراد وعدد نوباتهم (${state.employees.length} فرداً)`;
     document.getElementById('si-total').textContent = state.employees.length;
     document.getElementById('si-24').textContent = state.employees.reduce((s, e) => s + e.max24, 0);
     document.getElementById('si-12').textContent = state.employees.reduce((s, e) => s + e.max12, 0);
@@ -1333,9 +1338,44 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
         <div class="field"><label>الحد الأقصى لنوبات 24 ساعة</label><input type="number" id="ed-m24" min="0" max="31" value="${e.max24}"></div>
         <div class="field"><label>الحد الأقصى لنوبات 12 ساعة</label><input type="number" id="ed-m12" min="0" max="31" value="${e.max12}"></div>
       </div>`,
-      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+      `<button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="confirmDeleteEmp('${e.id}')">حذف الفرد</button>
+       <button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
        <button class="btn btn-navy btn-sm" onclick="saveEmpEdit('${e.id}')">حفظ</button>`
     );
+  };
+
+  window.confirmDeleteEmp = function(id) {
+    const e = getEmp(id);
+    if (!e) return;
+    if (state.employees.length <= 1) {
+      toast('لا يمكن حذف آخر فرد متبقٍ في القائمة', 'error');
+      return;
+    }
+    const rec = getEmployeeCounts().get(id) || { a24: 0, a12: 0, total: 0 };
+    const shiftNote = rec.total > 0
+      ? `<p style="margin-top:6px;color:#b45309;font-size:12.5px">تنبيه: هذا الفرد مُعيّن حالياً في <strong>${rec.total}</strong> نوبة وسيتم إزالته منها تلقائياً.</p>`
+      : '';
+    openDialog(
+      'تأكيد حذف الفرد',
+      `<p>هل تريد حذف <strong>${esc(e.name)}</strong> من قائمة الموظفين؟</p>${shiftNote}<p style="margin-top:6px;font-size:12px;color:#64748b">يمكنك التراجع لاحقاً من زر «↺ تراجع».</p>`,
+      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+       <button class="btn btn-danger-solid btn-sm" onclick="doDeleteEmp('${e.id}')">نعم، حذف الفرد</button>`
+    );
+  };
+
+  window.doDeleteEmp = function(id) {
+    const idx = state.employees.findIndex(e => e.id === id);
+    if (idx === -1) { closeDialog(); return; }
+    const name = state.employees[idx].name;
+    savePrevSnapshot();
+    state.employees.splice(idx, 1);
+    state.schedule.forEach(d => {
+      d.assignments = d.assignments.filter(a => a.empId !== id);
+    });
+    saveState();
+    closeDialog();
+    refreshAll();
+    toast(`تم حذف ${name} من القائمة`, 'success');
   };
 
   window.saveEmpEdit = function(id) {
