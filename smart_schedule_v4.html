@@ -202,48 +202,49 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
 .print-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:9px 12px;margin-bottom:12px}
 .print-stage{background:#cbd5e1;border-radius:4px;padding:18px;overflow-x:auto;display:block}
 
-.print-page{width:287mm;min-height:199mm;margin:0 auto 18px;background:#fff;color:#1e293b;padding:4mm 5mm;border:1px solid #94a3b8;display:flex;flex-direction:column;justify-content:space-between;direction:rtl;font-family:'Segoe UI',Tahoma,Arial,sans-serif;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
+.print-page{width:287mm;height:199mm;min-height:199mm;margin:0 auto 18px;background:#fff;color:#1e293b;padding:4mm 5mm;border:1px solid #94a3b8;display:flex;flex-direction:column;justify-content:space-between;direction:rtl;font-family:'Segoe UI',Tahoma,Arial,sans-serif;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
 .print-page:last-child{page-break-after:auto;break-after:auto;margin-bottom:0}
 .print-page.hidden-preview{display:none}
+.pp-top-wrap{flex:1;display:flex;flex-direction:column;min-height:0}
 
 .hdr-brand{display:flex;align-items:center;gap:12px}
 .hdr-logo{height:44px;width:auto;background:#fff;padding:3px 8px;border-radius:4px;display:block;object-fit:contain}
-.pp-header{background:#1F4E79;color:#fff;padding:7px 14px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}
+.pp-header{background:#1F4E79;color:#fff;padding:7px 14px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;flex-shrink:0}
 .pp-brand{display:flex;align-items:center;gap:12px}
-.pp-logo{height:44px;width:auto;background:#fff;padding:2px 8px;border-radius:4px;display:block;object-fit:contain}
-.pp-header-right h2{font-size:18px;font-weight:700;margin-bottom:2px}
-.pp-header-right p{font-size:13px;opacity:.94}
-.pp-header-left{text-align:left;font-size:12px;line-height:1.45;opacity:.94}
-.pp-body{flex:1}
-.pp-table{width:100%;border-collapse:collapse;table-layout:fixed}
-.pp-table th{background:#1F4E79;color:#fff;font-size:13px;font-weight:700;padding:5.5px 6px;border:1px solid #163a5c;text-align:center}
+.pp-logo{height:48px;width:auto;background:#fff;padding:2px 8px;border-radius:4px;display:block;object-fit:contain}
+.pp-header-right h2{font-size:20px;font-weight:700;margin-bottom:2px}
+.pp-header-right p{font-size:13.5px;opacity:.95}
+.pp-header-left{text-align:left;font-size:12.5px;line-height:1.45;opacity:.95}
+.pp-body{flex:1;display:flex;flex-direction:column;min-height:0}
+.pp-table{width:100%;border-collapse:collapse;table-layout:fixed;flex:1;height:100%}
+.pp-table th{background:#1F4E79;color:#fff;font-size:14px;font-weight:700;padding:7px 6px;border:1px solid #163a5c;text-align:center}
 .pp-table tr{page-break-inside:avoid;break-inside:avoid}
-.pp-table td{border:1px solid #bfd3e6;padding:4.5px 7px;vertical-align:middle;font-size:12.5px;line-height:1.35;word-wrap:break-word;overflow-wrap:break-word}
+.pp-table td{border:1px solid #bfd3e6;padding:6px 8px;vertical-align:middle;font-size:13.5px;line-height:1.35;word-wrap:break-word;overflow-wrap:break-word}
 .pp-table tbody tr:nth-child(odd) td{background:#f3f8fd}
 .pp-table tbody tr:nth-child(even) td{background:#fff}
-.pp-day-cell{text-align:center;font-weight:700;color:#1F4E79;font-size:13.5px;line-height:1.2}
-.pp-day-sub{display:block;font-size:11px;color:#475569;font-weight:600;margin-top:1px}
-.pp-names-24{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
-.pp-emp-24{display:inline-block;background:#e0edff;color:#1e3a8a;border:1px solid #93c5fd;border-radius:3px;padding:2px 7px;font-size:12px;font-weight:700}
-.pp-emp-12{display:inline-block;background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;border-radius:3px;padding:2px 7px;font-size:12px;font-weight:700}
-.pp-note-cell{font-size:11.5px;color:#78350f}
+.pp-day-cell{text-align:center;font-weight:800;color:#1F4E79;font-size:15px;line-height:1.2}
+.pp-day-sub{display:block;font-size:12px;color:#475569;font-weight:700;margin-top:2px}
+.pp-names-24{display:flex;flex-wrap:wrap;gap:5px 7px;align-items:center}
+.pp-emp-24{display:inline-block;background:#e0edff;color:#1e3a8a;border:1px solid #93c5fd;border-radius:4px;padding:3px 9px;font-size:13.5px;font-weight:700}
+.pp-emp-12{display:inline-block;background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;border-radius:4px;padding:3px 9px;font-size:13.5px;font-weight:700}
+.pp-note-cell{font-size:12.5px;color:#78350f}
 
 .print-page.density-compact .pp-header{padding:5px 12px;margin-bottom:5px}
-.print-page.density-compact .pp-logo{height:36px}
-.print-page.density-compact .pp-header-right h2{font-size:16px}
-.print-page.density-compact .pp-table th{padding:4px 5px;font-size:12px}
-.print-page.density-compact .pp-table td{padding:3px 6px;font-size:11.5px;line-height:1.25}
-.print-page.density-compact .pp-emp-24,.print-page.density-compact .pp-emp-12{padding:1.5px 6px;font-size:11px}
+.print-page.density-compact .pp-logo{height:40px}
+.print-page.density-compact .pp-header-right h2{font-size:17px}
+.print-page.density-compact .pp-table th{padding:5px 5px;font-size:13px}
+.print-page.density-compact .pp-table td{padding:3.5px 6px;font-size:12.5px;line-height:1.25}
+.print-page.density-compact .pp-emp-24,.print-page.density-compact .pp-emp-12{padding:2px 7px;font-size:12px}
 
-.pp-final-block{margin-top:8px;page-break-inside:avoid;break-inside:avoid}
-.pp-summary-strip{background:#eff6ff;border:1px solid #93c5fd;border-radius:4px;padding:5px 10px;font-size:12px;font-weight:700;color:#1e3a8a;text-align:center;margin-bottom:6px}
-.pp-gen-note{background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:5px 10px;font-size:12px;color:#92400e;margin-bottom:6px}
+.pp-final-block{margin-top:8px;flex-shrink:0;page-break-inside:avoid;break-inside:avoid}
+.pp-summary-strip{background:#eff6ff;border:1px solid #93c5fd;border-radius:4px;padding:5px 10px;font-size:12.5px;font-weight:700;color:#1e3a8a;text-align:center;margin-bottom:6px}
+.pp-gen-note{background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:5px 10px;font-size:12.5px;color:#92400e;margin-bottom:6px}
 .pp-sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding-top:8px;border-top:1px solid #cbd5e1}
 .pp-sig-box{text-align:center;padding:4px 6px}
-.pp-sig-role{font-size:12.5px;font-weight:700;color:#1F4E79;margin-bottom:4px}
-.pp-sig-name{font-size:12px;color:#334155;margin-bottom:6px;min-height:14px}
-.pp-sig-line{font-size:12px;color:#334155;font-weight:600;margin-top:8px;white-space:nowrap}
-.pp-footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:6px;font-size:10.5px;color:#64748b}
+.pp-sig-role{font-size:13.5px;font-weight:700;color:#1F4E79;margin-bottom:4px}
+.pp-sig-name{font-size:12.5px;color:#334155;margin-bottom:6px;min-height:14px}
+.pp-sig-line{font-size:13px;color:#334155;font-weight:700;margin-top:8px;white-space:nowrap}
+.pp-footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:6px;font-size:11px;color:#64748b;flex-shrink:0}
 
 #print-measure-sandbox{position:fixed;left:-10000px;top:0;width:287mm;visibility:hidden;pointer-events:none;z-index:-1}
 #print-output-area{display:none}
@@ -1023,7 +1024,7 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     const rows = pageObj.days.map(x => buildPrintRow(x.dayObj, x.di)).join('');
     const fin = pageObj.includeFinal ? buildFinalBlock(totals) : '';
     return `<div class="print-page${pageObj.compact ? ' density-compact' : ''}" data-page-index="${pIdx}">
-      <div>
+      <div class="pp-top-wrap">
         <div class="pp-header">
           <div class="pp-brand">
             <img class="pp-logo" src="${LOGO_DATA_URI}" alt="${co}">
@@ -1065,7 +1066,7 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     sb.innerHTML = `<div id="ms-b" style="height:194mm;width:1px"></div>
       <div class="print-page${compact ? ' density-compact' : ''}" style="min-height:auto;height:auto">
         <div class="pp-header" id="ms-h"><div class="pp-brand"><img class="pp-logo" src="${LOGO_DATA_URI}" alt=""><div class="pp-header-right"><h2>${esc(state.company.name || DEFAULT_COMPANY_NAME)}</h2><p>الجدول الشهري</p></div></div><div class="pp-header-left"><div>1</div><div>2</div></div></div>
-        <table class="pp-table"><thead id="ms-th"><tr><th style="width:9%">اليوم</th><th style="width:57%">24س</th><th style="width:16%">12س</th><th style="width:18%">ملاحظات</th></tr></thead><tbody id="ms-tb">${rows}</tbody></table>
+        <table class="pp-table" style="height:auto;flex:none"><thead id="ms-th"><tr><th style="width:9%">اليوم</th><th style="width:57%">24س</th><th style="width:16%">12س</th><th style="width:18%">ملاحظات</th></tr></thead><tbody id="ms-tb">${rows}</tbody></table>
         <div id="ms-fn">${buildFinalBlock(totals)}</div>
         <div class="pp-footer" id="ms-ft"><span>1</span><span>2</span></div>
       </div>`;
