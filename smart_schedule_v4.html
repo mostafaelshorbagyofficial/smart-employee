@@ -129,8 +129,13 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
 .td-day-cov.warn{color:#d97706}
 .td-day-cov.err{color:#dc2626}
 .td-note{background:#fffbeb;width:170px}
-.cell-wrap{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.shift-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:4px;font-size:11.5px;font-weight:700;border:1px solid transparent}
+.cell-wrap{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:28px;padding:2px;border-radius:4px;transition:background .12s}
+.cell-wrap.drop-target{background:#e0edff;outline:2px dashed #2563eb}
+.shift-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:4px;font-size:11.5px;font-weight:700;border:1px solid transparent;cursor:grab;user-select:none}
+.shift-tag:active{cursor:grabbing}
+.shift-tag.dragging{opacity:.45}
+.shift-tag.drag-over{box-shadow:3px 0 0 0 #2563eb}
+.tag-grip{font-size:10px;opacity:.55;cursor:grab;letter-spacing:-1px}
 .tag24{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
 .tag12{background:#d1fae5;color:#065f46;border-color:#6ee7b7}
 .shift-tag.locked{border-color:#d97706;box-shadow:inset 0 0 0 1px #d97706}
@@ -1288,7 +1293,8 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
       const covCls = (dc.c24 > state.settings.perDay24 || dc.c12 > state.settings.perDay12) ? 'err' : dc.c24 === state.settings.perDay24 ? 'ok' : 'warn';
       const tags = day.assignments.filter(a => ui.showView[a.type]).map(a => {
         const name = getEmp(a.empId)?.name || a.empId;
-        return `<span class="shift-tag ${a.type === '24' ? 'tag24' : 'tag12'}${a.locked ? ' locked' : ''}">
+        return `<span class="shift-tag ${a.type === '24' ? 'tag24' : 'tag12'}${a.locked ? ' locked' : ''}" draggable="true" title="اسحب لإعادة الترتيب أو النقل ليوم آخر" ondragstart="handleTagDragStart(event,${di},'${a.empId}')" ondragover="handleTagDragOver(event)" ondragleave="handleTagDragLeave(event)" ondrop="handleTagDrop(event,${di},'${a.empId}')" ondragend="handleTagDragEnd(event)">
+          <span class="tag-grip">⋮⋮</span>
           <span class="tag-name" title="اضغط لتبديل 24 ⇄ 12" onclick="handleToggleType(${di},'${a.empId}')">${esc(name)} — ${a.type}س</span>
           <button class="tag-btn" title="قفل/فك قفل" onclick="handleToggleLock(${di},'${a.empId}')">${a.locked ? '🔒' : '🔓'}</button>
           <button class="tag-btn tag-del" title="حذف" onclick="handleDelShift(${di},'${a.empId}')">×</button>
@@ -1301,7 +1307,7 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
           <span class="td-day-sub">${dName}</span>
           <span class="td-day-cov ${covCls}">24س:${dc.c24}/${state.settings.perDay24} | 12س:${dc.c12}/${state.settings.perDay12}</span>
         </td>
-        <td>
+        <td ondragover="handleDayDragOver(event)" ondragleave="handleDayDragLeave(event)" ondrop="handleDayDrop(event,${di})">
           <div class="cell-wrap">
             ${tags}
             <button class="add-btn" onclick="openBulkModal(${di})">+ إضافة أفراد</button>
@@ -1667,6 +1673,124 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     if (!state.schedule[di]) return;
     state.schedule[di].note = val;
     saveState();
+  };
+
+  // Drag & Drop: Reorder within same day OR move between days
+  let dragPayload = null;
+
+  function moveAssignmentByDrag(fromDi, toDi, empId, targetEmpId) {
+    const srcDay = state.schedule[fromDi];
+    const dstDay = state.schedule[toDi];
+    if (!srcDay || !dstDay) return;
+    const srcIdx = srcDay.assignments.findIndex(a => a.empId === empId);
+    if (srcIdx === -1) return;
+    const item = srcDay.assignments[srcIdx];
+    const emp = getEmp(empId);
+
+    if (fromDi === toDi) {
+      if (targetEmpId && targetEmpId === empId) return;
+      srcDay.assignments.splice(srcIdx, 1);
+      if (targetEmpId) {
+        const tIdx = dstDay.assignments.findIndex(a => a.empId === targetEmpId);
+        if (tIdx >= 0) dstDay.assignments.splice(tIdx, 0, item);
+        else dstDay.assignments.push(item);
+      } else {
+        dstDay.assignments.push(item);
+      }
+      saveState();
+      renderReviewTable();
+      return;
+    }
+
+    // Moving to a different day: validate duplicate & daily limit
+    if (dstDay.assignments.some(a => a.empId === empId)) {
+      toast(`${emp ? emp.name : empId} مُعيّن بالفعل في يوم ${dstDay.day}`, 'error');
+      return;
+    }
+    const dc = getDayCounts(toDi);
+    const maxDay = item.type === '24' ? state.settings.perDay24 : state.settings.perDay12;
+    const curDay = item.type === '24' ? dc.c24 : dc.c12;
+    if (curDay >= maxDay) {
+      toast(`تم بلوغ الحد اليومي لنوبات ${item.type} ساعة (${maxDay}) في يوم ${dstDay.day}`, 'error');
+      return;
+    }
+
+    srcDay.assignments.splice(srcIdx, 1);
+    if (targetEmpId) {
+      const tIdx = dstDay.assignments.findIndex(a => a.empId === targetEmpId);
+      if (tIdx >= 0) dstDay.assignments.splice(tIdx, 0, item);
+      else dstDay.assignments.push(item);
+    } else {
+      dstDay.assignments.push(item);
+    }
+    saveState();
+    renderReviewTable();
+
+    const adj = getAdjacentAssignedDay(toDi, empId);
+    if (adj) {
+      toast(`تم نقل ${emp ? emp.name : ''} إلى يوم ${dstDay.day} (⚠ تنبيه: مُعيّن ${adj.rel} يوم ${adj.day})`, 'warning');
+    } else {
+      toast(`تم نقل ${emp ? emp.name : ''} إلى يوم ${dstDay.day}`, 'success');
+    }
+  }
+
+  window.handleTagDragStart = function(e, di, empId) {
+    dragPayload = { fromDi: di, empId };
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', `${di}:${empId}`); } catch (_) {}
+    e.currentTarget.classList.add('dragging');
+  };
+
+  window.handleTagDragOver = function(e) {
+    if (!dragPayload) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    e.currentTarget.classList.add('drag-over');
+  };
+
+  window.handleTagDragLeave = function(e) {
+    e.currentTarget.classList.remove('drag-over');
+  };
+
+  window.handleTagDrop = function(e, toDi, targetEmpId) {
+    if (!dragPayload) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.remove('drag-over');
+    const { fromDi, empId } = dragPayload;
+    dragPayload = null;
+    moveAssignmentByDrag(fromDi, toDi, empId, targetEmpId);
+  };
+
+  window.handleTagDragEnd = function(e) {
+    e.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.drag-over,.drop-target').forEach(el => el.classList.remove('drag-over', 'drop-target'));
+    dragPayload = null;
+  };
+
+  window.handleDayDragOver = function(e) {
+    if (!dragPayload) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const wrap = e.currentTarget.querySelector('.cell-wrap');
+    if (wrap) wrap.classList.add('drop-target');
+  };
+
+  window.handleDayDragLeave = function(e) {
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    const wrap = e.currentTarget.querySelector('.cell-wrap');
+    if (wrap) wrap.classList.remove('drop-target');
+  };
+
+  window.handleDayDrop = function(e, toDi) {
+    if (!dragPayload) return;
+    e.preventDefault();
+    const wrap = e.currentTarget.querySelector('.cell-wrap');
+    if (wrap) wrap.classList.remove('drop-target');
+    const { fromDi, empId } = dragPayload;
+    dragPayload = null;
+    moveAssignmentByDrag(fromDi, toDi, empId, null);
   };
 
   window.openBulkModal = function(di) {
