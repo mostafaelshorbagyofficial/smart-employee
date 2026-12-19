@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام الجدول الشهري الذكي للنوبات — V4</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;background:#f0f4f8;color:#1e293b;font-size:14px;line-height:1.45}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+
+/* ===== MAIN CONTAINER (PRESERVES ORIGINAL V3 LAYOUT) ===== */
+.app{max-width:1140px;margin:0 auto;padding:12px 14px 28px}
+
+/* Flat Header — Original Navy #1F4E79 */
+.hdr{background:#1F4E79;color:#fff;border-radius:6px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-main h1{font-size:19px;font-weight:700;margin-bottom:2px}
+.hdr-main p{font-size:12px;opacity:.85}
+.hdr-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.save-badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:4px 9px;border-radius:4px;display:inline-flex;align-items:center;gap:5px}
+.save-dot{width:7px;height:7px;border-radius:50%;background:#34d399}
+.save-dot.saving{background:#fbbf24}
+.save-dot.unsaved{background:#f87171}
+.hdr-link-btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);padding:4px 9px;border-radius:4px;font-size:11.5px;font-weight:600;cursor:pointer}
+.hdr-link-btn:hover{background:rgba(255,255,255,.22)}
+
+/* Original 3-Step Phase Bar */
+.phase-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.phase-indicator{display:flex;gap:6px;flex-wrap:wrap}
+.phase{padding:6px 14px;border-radius:4px;font-size:12.5px;font-weight:700;border:1px solid #cbd5e1;background:#fff;color:#64748b;cursor:pointer}
+.phase.active{background:#1F4E79;color:#fff;border-color:#1F4E79}
+.phase.done{background:#d1fae5;color:#065f46;border-color:#6ee7b7}
+.phase:hover:not(.active){background:#f8fafc;color:#1F4E79}
+
+/* Flat Rectangular Sections */
+.section{background:#fff;border-radius:6px;border:1px solid #d8e2ec;padding:15px 16px;margin-bottom:12px}
+.section-title{font-size:15px;font-weight:700;color:#1F4E79;margin-bottom:12px;padding-bottom:7px;border-bottom:2px solid #e6f1fb;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* Fields & Compact Inputs */
+.row-fields{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:#475569;font-weight:700}
+.field input,.field select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;background:#fff;color:#1e293b}
+.field input:focus,.field select:focus{outline:none;border-color:#2563eb}
+
+/* Quick Fill Banner (Original V3 Concept, Flat) */
+.fill-banner{background:#f8fafc;border:1px solid #cbd5e1;border-right:4px solid #1F4E79;border-radius:4px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* Compact 4-Stat Strip (Original V3) */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:#f8fafc;border-radius:4px;padding:8px 10px;text-align:center;border:1px solid #e2e8f0}
+.stat-n{font-size:19px;font-weight:700;color:#1F4E79;line-height:1.15}
+.stat-n.g{color:#059669}
+.stat-n.b{color:#2563eb}
+.stat-l{font-size:11px;color:#64748b;margin-top:2px}
+
+/* Original Employee Grid & Compact Cards */
+.emp-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.search-in{padding:7px 10px;border:1px solid #cbd5e1;border-radius:4px;font-size:13px;background:#fff;color:#1e293b;min-width:210px;flex:1;max-width:340px}
+.search-in:focus{outline:none;border-color:#2563eb}
+.grid-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:8px}
+.pcard{border-radius:5px;padding:9px 11px;border:1px solid #cbd5e1;background:#f8fafc}
+.pcard.has-shifts{border-color:#93c5fd;background:#eff6ff}
+.pcard-top{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:6px}
+.pcard-name{font-size:13.5px;font-weight:700;color:#1e293b}
+.pcard.has-shifts .pcard-name{color:#1d4ed8}
+.pcard-edit{background:none;border:1px solid transparent;color:#64748b;cursor:pointer;font-size:12px;padding:1px 5px;border-radius:3px}
+.pcard-edit:hover{background:#e2e8f0;color:#1F4E79}
+.pcard-badges{display:flex;gap:5px;margin-bottom:7px;min-height:21px;flex-wrap:wrap}
+.badge{padding:2px 7px;border-radius:3px;font-size:11px;font-weight:700;display:inline-block}
+.b24{background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd}
+.b12{background:#d1fae5;color:#065f46;border:1px solid #6ee7b7}
+.bwarn{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+.berr{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.pcard-btns{display:flex;gap:4px}
+.pbtn{flex:1;padding:5px 4px;border-radius:4px;border:none;font-size:12px;font-weight:700;cursor:pointer}
+.pbtn.p24{background:#2563eb;color:#fff}
+.pbtn.p24:hover:not(:disabled){background:#1d4ed8}
+.pbtn.p12{background:#059669;color:#fff}
+.pbtn.p12:hover:not(:disabled){background:#047857}
+.pbtn.pminus{flex:0 0 28px;background:#e2e8f0;color:#334155}
+.pbtn.pminus:hover:not(:disabled){background:#cbd5e1}
+.pbtn:disabled{background:#e2e8f0;color:#94a3b8;cursor:not-allowed}
+
+/* Flat Action Buttons */
+.btn{padding:8px 15px;border-radius:4px;border:1px solid transparent;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-navy{background:#1F4E79;color:#fff}
+.btn-navy:hover:not(:disabled){background:#163a5c}
+.btn-blue{background:#2563eb;color:#fff}
+.btn-blue:hover:not(:disabled){background:#1d4ed8}
+.btn-green{background:#059669;color:#fff}
+.btn-green:hover:not(:disabled){background:#047857}
+.btn-outline{background:#fff;color:#1e293b;border-color:#cbd5e1}
+.btn-outline:hover:not(:disabled){background:#f8fafc;border-color:#1F4E79;color:#1F4E79}
+.btn-danger{background:#fef2f2;color:#b91c1c;border-color:#fca5a5}
+.btn-danger:hover:not(:disabled){background:#fee2e2}
+.btn-danger-solid{background:#dc2626;color:#fff}
+.btn-sm{padding:5px 10px;font-size:12px}
+
+/* Inline Validation Strip */
+.val-strip{border-radius:4px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;border:1px solid #cbd5e1;background:#f8fafc}
+.val-strip.complete{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}
+.val-strip.warning{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+.val-strip.error{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+.val-strip-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700}
+.val-details{margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.08);max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.val-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:3px 6px;background:rgba(255,255,255,.7);border-radius:3px}
+
+/* Review Table (Preserves Original V3 Table Simplicity) */
+.review-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tog-btn{padding:6px 11px;border-radius:4px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:700;cursor:pointer}
+.tog-btn.active{background:#1F4E79;color:#fff;border-color:#1F4E79}
+.tbl-wrap{overflow-x:auto;border:1px solid #cbd5e1;border-radius:4px}
+table.review-tbl{border-collapse:collapse;width:100%;min-width:650px}
+table.review-tbl th{background:#1F4E79;color:#fff;padding:8px 7px;font-size:12px;font-weight:700;text-align:center;white-space:nowrap;border:1px solid #163a5c}
+table.review-tbl td{border:1px solid #e2e8f0;padding:6px 7px;vertical-align:top;font-size:12px}
+table.review-tbl tbody tr:nth-child(even) td{background:#fafcff}
+table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
+.td-day{background:#f8fafc;font-weight:700;color:#1F4E79;text-align:center;width:105px;vertical-align:middle}
+.td-day-sub{display:block;font-size:11px;color:#64748b;font-weight:600}
+.td-day-cov{display:block;font-size:10.5px;margin-top:3px;font-weight:700}
+.td-day-cov.ok{color:#059669}
+.td-day-cov.warn{color:#d97706}
+.td-day-cov.err{color:#dc2626}
+.td-note{background:#fffbeb;width:170px}
+.cell-wrap{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.shift-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:4px;font-size:11.5px;font-weight:700;border:1px solid transparent}
+.tag24{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
+.tag12{background:#d1fae5;color:#065f46;border-color:#6ee7b7}
+.shift-tag.locked{border-color:#d97706;box-shadow:inset 0 0 0 1px #d97706}
+.tag-name{cursor:pointer}
+.tag-btn{background:none;border:none;cursor:pointer;font-size:11px;padding:0 2px;line-height:1}
+.tag-del{color:#dc2626;font-weight:800;font-size:13px}
+.add-btn{background:#f1f5f9;border:1px dashed #64748b;color:#1F4E79;border-radius:4px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer}
+.add-btn:hover{background:#e2e8f0}
+.note-in{width:100%;border:1px solid transparent;background:transparent;font-size:11.5px;color:#78350f;resize:vertical;outline:none;padding:3px;min-height:36px}
+.note-in:focus{border-color:#fcd34d;background:#fff}
+
+/* Footer Bar (Original V3 Style) */
+.footer-bar{background:#fff;border-radius:6px;border:1px solid #d8e2ec;padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.co-in{background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:7px 10px;font-size:12.5px;flex:1;min-width:155px;color:#1e293b}
+.co-in:focus{outline:none;border-color:#2563eb;background:#fff}
+
+/* ===== CLEAN FLAT BULK EMPLOYEE SELECTION MODAL ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:14px;z-index:500}
+.modal-overlay.open{display:flex}
+.modal-box{background:#fff;border-radius:6px;border:1px solid #cbd5e1;width:100%;max-width:680px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-box.narrow{max-width:460px}
+.modal-hdr{background:#1F4E79;color:#fff;padding:11px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-hdr h3{font-size:15px;font-weight:700}
+.modal-close{background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
+.modal-body{padding:14px 16px;overflow-y:auto;flex:1}
+.modal-ftr{padding:10px 16px;border-top:1px solid #e2e8f0;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* Bulk Selection Controls inside Modal */
+.bulk-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.shift-seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:4px;overflow:hidden}
+.shift-seg button{border:none;background:#f8fafc;color:#475569;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.shift-seg button.act24{background:#2563eb;color:#fff}
+.shift-seg button.act12{background:#059669;color:#fff}
+.bulk-actions-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px}
+.bulk-list{border:1px solid #cbd5e1;border-radius:4px;max-height:330px;overflow-y:auto;background:#fff}
+.bulk-row{display:grid;grid-template-columns:24px 1fr auto auto;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #f1f5f9;cursor:pointer;font-size:12.5px}
+.bulk-row:last-child{border-bottom:none}
+.bulk-row:hover{background:#f8fafc}
+.bulk-row.checked{background:#eff6ff}
+.bulk-row.st-assigned{background:#f0f9ff}
+.bulk-row.st-exceeded{background:#fff5f5}
+.bulk-row input[type="checkbox"]{width:16px;height:16px;accent-color:#2563eb;cursor:pointer}
+.bulk-name{font-weight:700;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-g{background:#059669}
+.dot-b{background:#2563eb}
+.dot-o{background:#d97706}
+.dot-r{background:#dc2626}
+.bulk-q{display:flex;gap:5px;font-size:11px;color:#475569}
+.bulk-feedback{margin-top:8px;padding:8px 10px;border-radius:4px;font-size:12px;display:none}
+.bulk-feedback.show{display:block}
+.bulk-feedback.ok{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46}
+.bulk-feedback.warn{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
+.bulk-feedback.err{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
+
+/* Toast */
+.toast-wrap{position:fixed;bottom:16px;left:16px;z-index:900;display:flex;flex-direction:column;gap:6px;max-width:360px}
+.toast{background:#1F4E79;color:#fff;padding:9px 14px;border-radius:4px;font-size:12.5px;font-weight:600;border:1px solid rgba(0,0,0,.15)}
+.toast.success{background:#047857}
+.toast.error{background:#b91c1c}
+.toast.warning{background:#b45309}
+
+/* ===== PRINT PREVIEW & MEASURED A4 LANDSCAPE ENGINE ===== */
+.print-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:9px 12px;margin-bottom:12px}
+.print-stage{background:#cbd5e1;border-radius:4px;padding:18px;overflow-x:auto;display:block}
+
+.print-page{width:277mm;min-height:190mm;margin:0 auto 18px;background:#fff;color:#1e293b;padding:6mm 7mm;border:1px solid #94a3b8;display:flex;flex-direction:column;justify-content:space-between;direction:rtl;font-family:'Segoe UI',Tahoma,Arial,sans-serif;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
+.print-page:last-child{page-break-after:auto;break-after:auto;margin-bottom:0}
+.print-page.hidden-preview{display:none}
+
+.pp-header{background:#1F4E79;color:#fff;padding:8px 14px;border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.pp-header-right h2{font-size:16px;font-weight:700;margin-bottom:2px}
+.pp-header-right p{font-size:11.5px;opacity:.9}
+.pp-header-left{text-align:left;font-size:11px;line-height:1.45;opacity:.92}
+.pp-body{flex:1}
+.pp-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.pp-table th{background:#1F4E79;color:#fff;font-size:11.5px;font-weight:700;padding:6px 7px;border:1px solid #163a5c;text-align:center}
+.pp-table tr{page-break-inside:avoid;break-inside:avoid}
+.pp-table td{border:1px solid #bfd3e6;padding:6px 8px;vertical-align:middle;font-size:11.5px;line-height:1.4;word-wrap:break-word;overflow-wrap:break-word}
+.pp-table tbody tr:nth-child(odd) td{background:#f3f8fd}
+.pp-table tbody tr:nth-child(even) td{background:#fff}
+.pp-day-cell{text-align:center;font-weight:700;color:#1F4E79;font-size:13px}
+.pp-day-sub{display:block;font-size:10.5px;color:#475569;font-weight:600;margin-top:2px}
+.pp-names-24{display:flex;flex-wrap:wrap;gap:4px 7px;align-items:center}
+.pp-emp-24{display:inline-block;background:#e0edff;color:#1e3a8a;border:1px solid #93c5fd;border-radius:3px;padding:2px 6px;font-size:11px;font-weight:700}
+.pp-emp-12{display:inline-block;background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;border-radius:3px;padding:2px 6px;font-size:11px;font-weight:700}
+.pp-note-cell{font-size:10.5px;color:#78350f}
+
+.print-page.density-compact .pp-header{padding:6px 12px;margin-bottom:6px}
+.print-page.density-compact .pp-header-right h2{font-size:14.5px}
+.print-page.density-compact .pp-table th{padding:4px 6px;font-size:10.5px}
+.print-page.density-compact .pp-table td{padding:4px 6px;font-size:10.5px;line-height:1.3}
+.print-page.density-compact .pp-emp-24,.print-page.density-compact .pp-emp-12{padding:1px 5px;font-size:10px}
+
+.pp-final-block{margin-top:10px;page-break-inside:avoid;break-inside:avoid}
+.pp-summary-strip{background:#eff6ff;border:1px solid #93c5fd;border-radius:4px;padding:6px 10px;font-size:11px;font-weight:700;color:#1e3a8a;text-align:center;margin-bottom:7px}
+.pp-gen-note{background:#fffbeb;border:1px solid #fde68a;border-radius:4px;padding:6px 10px;font-size:11px;color:#92400e;margin-bottom:8px}
+.pp-sigs{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding-top:8px;border-top:1px solid #cbd5e1}
+.pp-sig-box{text-align:center}
+.pp-sig-role{font-size:12px;font-weight:700;color:#1F4E79;margin-bottom:3px}
+.pp-sig-name{font-size:11.5px;color:#334155;margin-bottom:18px}
+.pp-sig-line{width:65%;margin:0 auto;border-top:1px dashed #64748b;padding-top:3px;font-size:10px;color:#64748b}
+.pp-footer{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:5px;margin-top:8px;font-size:10px;color:#64748b}
+
+#print-measure-sandbox{position:fixed;left:-10000px;top:0;width:277mm;visibility:hidden;pointer-events:none;z-index:-1}
+#print-output-area{display:none}
+
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+  body{background:#fff !important;margin:0 !important;padding:0 !important}
+  .app,.modal-overlay,.toast-wrap,#print-measure-sandbox{display:none !important}
+  #print-output-area{display:block !important}
+  #print-output-area .print-page{display:flex !important;width:100% !important;height:189mm !important;min-height:189mm !important;max-height:189mm !important;margin:0 !important;padding:4mm 5mm !important;border:none !important;overflow:hidden !important}
+}
+
+@media (max-width:720px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .bulk-row{grid-template-columns:22px 1fr auto}
+  .bulk-q{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ORIGINAL FLAT NAVY HEADER -->
+  <div class="hdr">
+    <div class="hdr-main">
+      <h1>نظام الجدول الشهري الذكي للنوبات</h1>
+      <p>إدخال البيانات ← التوزيع الذكي أو الجماعي ← المراجعة والتعديل ← الطباعة الاحترافية</p>
+    </div>
+    <div class="hdr-meta">
+      <span class="save-badge"><span class="save-dot" id="save-dot"></span><span id="save-text">تم الحفظ</span></span>
+      <button class="hdr-link-btn" onclick="exportBackupJSON()" title="تصدير نسخة احتياطية JSON">⬇ نسخة احتياطية</button>
+      <button class="hdr-link-btn" onclick="document.getElementById('import-json-in').click()" title="استيراد نسخة احتياطية JSON">⬆ استيراد</button>
+      <input type="file" id="import-json-in" accept=".json,application/json" style="display:none" onchange="importBackupJSON(event)">
+      <button class="hdr-link-btn" id="btn-undo-snap" onclick="confirmRestorePrevious()" title="استعادة النسخة السابقة">↺ تراجع</button>
+    </div>
+  </div>
+
+  <!-- ORIGINAL 3-STEP PHASE INDICATOR -->
+  <div class="phase-bar">
+    <div class="phase-indicator">
+      <button class="phase active" id="ph1" onclick="goPhase(1)">① إدخال البيانات</button>
+      <button class="phase" id="ph2" onclick="goPhase(2)">② مراجعة وتعديل</button>
+      <button class="phase" id="ph3" onclick="goPhase(3)">③ الطباعة</button>
+    </div>
+    <div style="font-size:12px;color:#475569;font-weight:700" id="period-summary-label"></div>
+  </div>
+
+  <!-- ================= PHASE 1: SETTINGS & EMPLOYEES ================= -->
+  <div id="view-input">
+    <div class="section">
+      <div class="section-title">إعدادات الجدول</div>
+      <div class="row-fields">
+        <div class="field">
+          <label for="sel-month">الشهر</label>
+          <select id="sel-month"></select>
+        </div>
+        <div class="field">
+          <label for="sel-year">السنة</label>
+          <input type="number" id="sel-year" min="2024" max="2035" style="width:92px">
+        </div>
+        <div class="field">
+          <label for="per-day-24">عدد الأفراد يومياً (24 ساعة)</label>
+          <input type="number" id="per-day-24" min="1" max="29" style="width:110px">
+        </div>
+        <div class="field">
+          <label for="per-day-12">الحد اليومي (12 ساعة)</label>
+          <input type="number" id="per-day-12" min="0" max="29" style="width:110px">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>الأفراد وعدد نوباتهم (29 فرداً)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="openAddEmployeeModal()">+ إضافة فرد</button>
+          <button class="btn btn-outline btn-sm" onclick="confirmRestoreDefaults()">↺ استعادة الـ 29 الأصليين</button>
+        </div>
+      </div>
+
+      <div class="fill-banner">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#1F4E79">تحديد سريع لجميع الأفراد</div>
+          <div style="font-size:12px;color:#475569">تعيين الحد الأقصى للجميع دفعة واحدة (6 نوبات 24 ساعة + 1 نوبة 12 ساعة)</div>
+        </div>
+        <button class="btn btn-navy btn-sm" onclick="fillAllMax()">⚡ تحديد الكل بالحد الأقصى</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat"><div class="stat-n" id="si-total">29</div><div class="stat-l">إجمالي الأفراد</div></div>
+        <div class="stat"><div class="stat-n b" id="si-24">0</div><div class="stat-l">حصص نوبات 24</div></div>
+        <div class="stat"><div class="stat-n g" id="si-12">0</div><div class="stat-l">حصص نوبات 12</div></div>
+        <div class="stat"><div class="stat-n" id="si-set">0</div><div class="stat-l">تم تحديدهم</div></div>
+      </div>
+
+      <div class="emp-toolbar">
+        <input type="text" id="emp-filter-input" class="search-in" placeholder="🔍 ابحث باسم الفرد...">
+      </div>
+
+      <div class="grid-names" id="names-grid"></div>
+
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #e2e8f0">
+        <button class="btn btn-navy" onclick="openGenerateConfirm()">⚡ توليد الجدول الذكي</button>
+        <button class="btn btn-blue" onclick="goPhase(2)">📋 فتح جدول المراجعة والتعديل اليدوي</button>
+        <button class="btn btn-danger" onclick="confirmResetAll()">↺ إعادة ضبط</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PHASE 2: REVIEW, EDITING & BULK DAILY SELECTION ================= -->
+  <div id="view-review" style="display:none">
+    <div class="section">
+      <div class="section-title">
+        <span>مراجعة وتعديل الجدول — <span id="rev-period-label"></span></span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-navy btn-sm" onclick="openGenerateConfirm()">⚡ إعادة توليد ذكي</button>
+          <button class="btn btn-outline btn-sm" onclick="goPhase(1)">← رجوع لإدخال البيانات</button>
+        </div>
+      </div>
+
+      <!-- Compact Live Validation Strip -->
+      <div id="validation-strip"></div>
+
+      <div class="review-toolbar">
+        <button class="tog-btn active" id="tog-24" onclick="toggleView('24')">نوبات 24 ساعة</button>
+        <button class="tog-btn active" id="tog-12" onclick="toggleView('12')">نوبات 12 ساعة</button>
+        <button class="tog-btn" id="tog-inc" onclick="toggleIncompleteOnly()">الأيام الناقصة فقط</button>
+        <input type="text" id="rev-search" class="search-in" placeholder="🔍 بحث باليوم أو اسم الفرد..." style="max-width:250px">
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="review-tbl" id="review-tbl"></table>
+      </div>
+    </div>
+
+    <!-- Original V3 Style Footer Bar for Print Info -->
+    <div class="footer-bar">
+      <input type="text" class="co-in" id="company-in" placeholder="اسم الشركة">
+      <input type="text" class="co-in" id="gen-note-in" placeholder="ملاحظة عامة من المدير...">
+      <input type="text" class="co-in" id="ops-mgr-in" placeholder="اسم مسؤول التشغيل..." style="max-width:190px">
+      <input type="text" class="co-in" id="sec-mgr-in" placeholder="اسم مدير عام الأمن..." style="max-width:190px">
+      <button class="btn btn-green" onclick="goPhase(3)">🖨️ معاينة وطباعة الجدول</button>
+    </div>
+  </div>
+
+  <!-- ================= PHASE 3: MEASURED A4 LANDSCAPE PRINT PREVIEW ================= -->
+  <div id="view-print" style="display:none">
+    <div class="section">
+      <div class="section-title">
+        <span>معاينة الطباعة الاحترافية (A4 أفقي — تقسيم تلقائي دون قطع أي يوم)</span>
+        <button class="btn btn-outline btn-sm" onclick="goPhase(2)">← رجوع للتعديل</button>
+      </div>
+
+      <div class="print-bar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge b24" id="pr-pages-badge">الصفحات: 0</span>
+          <span class="badge b12" id="pr-density-badge">الوضع: قياسي</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" id="pr-prev" onclick="stepPrintPage(-1)">◀ السابقة</button>
+          <span style="font-size:12.5px;font-weight:700" id="pr-indicator">صفحة 1 من 1</span>
+          <button class="btn btn-outline btn-sm" id="pr-next" onclick="stepPrintPage(1)">التالية ▶</button>
+          <button class="btn btn-outline btn-sm" id="pr-all-btn" onclick="toggleShowAllPages()">عرض الكل</button>
+          <button class="btn btn-green btn-sm" onclick="triggerPrint()">🖨️ اطبع / تصدير PDF</button>
+        </div>
+      </div>
+
+      <div class="print-stage" id="print-preview-stage"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CLEAN FLAT BULK EMPLOYEE SELECTION MODAL -->
+<div class="modal-overlay" id="bulk-modal" onclick="if(event.target===this)closeBulkModal()">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <h3 id="bulk-modal-title">إضافة أفراد لليوم</h3>
+      <button class="modal-close" onclick="closeBulkModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="bulk-top">
+        <input type="text" id="bulk-search" class="search-in" placeholder="🔍 ابحث باسم الفرد..." style="max-width:none;flex:1">
+        <div class="shift-seg">
+          <button type="button" id="bseg-24" class="act24" onclick="setBulkShift('24')">24 ساعة</button>
+          <button type="button" id="bseg-12" onclick="setBulkShift('12')">12 ساعة</button>
+        </div>
+      </div>
+
+      <div class="bulk-actions-row">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="bulkSelectAllAvailable()">☑ تحديد المتاحين</button>
+          <button class="btn btn-outline btn-sm" onclick="bulkClearSelection()">☐ مسح التحديد</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="color:#475569" id="bulk-slot-info"></span>
+          <span class="badge b24" id="bulk-sel-badge">المحدد: 0</span>
+        </div>
+      </div>
+
+      <div class="bulk-list" id="bulk-list"></div>
+      <div class="bulk-feedback" id="bulk-feedback"></div>
+    </div>
+    <div class="modal-ftr">
+      <div style="font-size:11.5px;color:#64748b">🟢 متاح &nbsp; 🔵 مُعيّن اليوم &nbsp; 🟠 قريب من الحد &nbsp; 🔴 مكتمل الحصة</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="closeBulkModal()">إغلاق</button>
+        <button class="btn btn-blue btn-sm" id="btn-bulk-confirm" onclick="executeBulkAdd()">+ إضافة المحددين (0)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GENERAL CONFIRM / EDIT MODAL -->
+<div class="modal-overlay" id="dialog-modal" onclick="if(event.target===this)closeDialog()">
+  <div class="modal-box narrow">
+    <div class="modal-hdr">
+      <h3 id="dialog-title">تأكيد</h3>
+      <button class="modal-close" onclick="closeDialog()">×</button>
+    </div>
+    <div class="modal-body" id="dialog-body"></div>
+    <div class="modal-ftr" id="dialog-footer" style="justify-content:flex-end"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+<div id="print-measure-sandbox" aria-hidden="true"></div>
+<div id="print-output-area"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS & EXACT 29 ORIGINAL EMPLOYEES
+  // =========================================================================
+  const STORAGE_KEY = 'smart_schedule_v4_state';
+  const PREV_KEY = 'smart_schedule_v4_prev_snapshot';
+  const SCHEMA_VERSION = 4;
+  const DEFAULT_MAX24 = 6;
+  const DEFAULT_MAX12 = 1;
+
+  const DEFAULT_NAMES = [
+    "ايمن السيد",
+    "عمرو الزهيري",
+    "محمد عبدالرحمن",
+    "احمد نصر",
+    "محمد علي أنور",
+    "محمد البيلي",
+    "محمد السيد",
+    "ايمن سمير",
+    "مصطفى سيد",
+    "مصطفى الطحاوي",
+    "وائل خليل",
+    "سمير شيخون",
+    "فريد جمال",
+    "عبدالرحمن ابو العلا",
+    "احمد سعيد",
+    "وائل فتحي",
+    "سامح إبراهيم",
+    "إبراهيم عاطف",
+    "عامر ابو الوفا",
+    "محمود رمضان",
+    "اسلام عصام",
+    "محمد عبدالعزيز",
+    "هاني عز",
+    "ايمن سيد",
+    "عماد عبدالمعطي",
+    "محمد جمال",
+    "احمد سامي",
+    "محمد علي محمود",
+    "طارق سمير"
+  ];
+
+  const MONTHS_AR = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  const DAYS_AR = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+
+  let state = null;
+  let ui = {
+    phase: 1,
+    empFilter: '',
+    showView: { 24: true, 12: true },
+    incompleteOnly: false,
+    revSearch: '',
+    valExpanded: false,
+    bulkDayIndex: -1,
+    bulkShift: '24',
+    bulkSearch: '',
+    bulkSelected: new Set(),
+    printPages: [],
+    printPageIdx: 0,
+    printShowAll: false
+  };
+
+  // =========================================================================
+  // 2. SAFE HELPERS
+  // =========================================================================
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function daysInMonth(year, month) {
+    return new Date(year, month + 1, 0).getDate();
+  }
+
+  function dayNameAr(year, month, day) {
+    return DAYS_AR[new Date(year, month, day).getDay()];
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '';
+    try { return new Date(iso).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+    catch (_) { return ''; }
+  }
+
+  function createDefaultEmployees() {
+    return DEFAULT_NAMES.map((name, i) => ({
+      id: 'emp_' + (i + 1),
+      name,
+      max24: DEFAULT_MAX24,
+      max12: DEFAULT_MAX12
+    }));
+  }
+
+  function createEmptySchedule(year, month) {
+    const n = daysInMonth(year, month);
+    const arr = [];
+    for (let d = 1; d <= n; d++) arr.push({ day: d, assignments: [], note: '' });
+    return arr;
+  }
+
+  function createDefaultState() {
+    return {
+      version: SCHEMA_VERSION,
+      month: 5, // June
+      year: 2026,
+      settings: { perDay24: 6, perDay12: 1 },
+      company: { name: 'شركة الأمن والحراسة', opsManager: '', secManager: '', generalNote: '' },
+      employees: createDefaultEmployees(),
+      schedule: createEmptySchedule(2026, 5),
+      lastSavedAt: new Date().toISOString()
+    };
+  }
+
+  function isValidState(obj) {
+    if (!obj || typeof obj !== 'object') return false;
+    if (typeof obj.month !== 'number' || obj.month < 0 || obj.month > 11) return false;
+    if (typeof obj.year !== 'number' || obj.year < 2000 || obj.year > 2100) return false;
+    if (!obj.settings || typeof obj.settings.perDay24 !== 'number' || typeof obj.settings.perDay12 !== 'number') return false;
+    if (!Array.isArray(obj.employees) || obj.employees.length === 0) return false;
+    if (!Array.isArray(obj.schedule) || obj.schedule.length < 28 || obj.schedule.length > 31) return false;
+    return true;
+  }
+
+  // =========================================================================
+  // 3. PERSISTENCE & RECOVERY
+  // =========================================================================
+  function setSaveUI(mode, iso) {
+    const dot = document.getElementById('save-dot');
+    const txt = document.getElementById('save-text');
+    dot.className = 'save-dot' + (mode === 'saving' ? ' saving' : mode === 'unsaved' ? ' unsaved' : '');
+    txt.textContent = mode === 'saving' ? 'جارٍ الحفظ...' : mode === 'unsaved' ? 'غير محفوظ' : ('تم الحفظ' + (iso ? ' • ' + fmtTime(iso) : ''));
+    document.getElementById('btn-undo-snap').disabled = !localStorage.getItem(PREV_KEY);
+  }
+
+  function savePrevSnapshot() {
+    if (!isValidState(state)) return;
+    try { localStorage.setItem(PREV_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+
+  function saveState() {
+    if (!isValidState(state)) { setSaveUI('unsaved'); return false; }
+    setSaveUI('saving');
+    try {
+      state.version = SCHEMA_VERSION;
+      state.lastSavedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      setSaveUI('saved', state.lastSavedAt);
+      return true;
+    } catch (e) {
+      setSaveUI('unsaved');
+      toast('تعذر الحفظ المحلي: ' + e.message, 'error');
+      return false;
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      if (!isValidState(parsed)) {
+        toast('البيانات المحفوظة غير صالحة، تم تحميل الإعداد الافتراضي.', 'warning');
+        return createDefaultState();
+      }
+      parsed.company = Object.assign({ name: 'شركة الأمن والحراسة', opsManager: '', secManager: '', generalNote: '' }, parsed.company || {});
+      parsed.settings = Object.assign({ perDay24: 6, perDay12: 1 }, parsed.settings || {});
+      parsed.schedule.forEach(d => {
+        if (!Array.isArray(d.assignments)) d.assignments = [];
+        if (typeof d.note !== 'string') d.note = '';
+      });
+      return parsed;
+    } catch (_) {
+      toast('تعذر قراءة البيانات المحفوظة التالفة، تم تشغيل جدول نظيف.', 'warning');
+      return createDefaultState();
+    }
+  }
+
+  // =========================================================================
+  // 4. CENTRALIZED SCHEDULING, QUOTA & VALIDATION ENGINE
+  // =========================================================================
+  function getEmp(id) {
+    return state.employees.find(e => e.id === id) || null;
+  }
+
+  function getEmployeeCounts() {
+    const map = new Map();
+    state.employees.forEach(e => map.set(e.id, { a24: 0, a12: 0, total: 0 }));
+    state.schedule.forEach(day => {
+      day.assignments.forEach(a => {
+        const rec = map.get(a.empId);
+        if (!rec) return;
+        if (a.type === '24') rec.a24++;
+        else if (a.type === '12') rec.a12++;
+        rec.total++;
+      });
+    });
+    return map;
+  }
+
+  function getDayCounts(di) {
+    const d = state.schedule[di];
+    if (!d) return { c24: 0, c12: 0, total: 0, locked: 0 };
+    let c24 = 0, c12 = 0, locked = 0;
+    d.assignments.forEach(a => {
+      if (a.type === '24') c24++;
+      else if (a.type === '12') c12++;
+      if (a.locked) locked++;
+    });
+    return { c24, c12, total: d.assignments.length, locked };
+  }
+
+  function addAssignmentsBulk(di, empIds, shiftType) {
+    const day = state.schedule[di];
+    if (!day) return { added: [], rejected: [{ name: 'اليوم', reason: 'تاريخ غير صالح' }] };
+    const counts = getEmployeeCounts();
+    const dc = getDayCounts(di);
+    const maxDay = shiftType === '24' ? state.settings.perDay24 : state.settings.perDay12;
+    let curDay = shiftType === '24' ? dc.c24 : dc.c12;
+    const onDay = new Set(day.assignments.map(a => a.empId));
+    const added = [];
+    const rejected = [];
+
+    empIds.forEach(id => {
+      const emp = getEmp(id);
+      if (!emp) { rejected.push({ name: id, reason: 'الفرد غير موجود' }); return; }
+      if (onDay.has(id)) {
+        const cur = day.assignments.find(a => a.empId === id);
+        rejected.push({ name: emp.name, reason: `مُعيّن بالفعل في هذا اليوم (${cur.type} ساعة)` });
+        return;
+      }
+      const rec = counts.get(id);
+      const used = shiftType === '24' ? rec.a24 : rec.a12;
+      const lim = shiftType === '24' ? emp.max24 : emp.max12;
+      if (used >= lim) {
+        rejected.push({ name: emp.name, reason: `وصل للحد الأقصى لنوبات ${shiftType} ساعة (${used}/${lim})` });
+        return;
+      }
+      if (curDay >= maxDay) {
+        rejected.push({ name: emp.name, reason: `تم بلوغ الحد اليومي لنوبات ${shiftType} ساعة (${maxDay})` });
+        return;
+      }
+      day.assignments.push({ empId: id, type: shiftType, locked: false });
+      onDay.add(id);
+      curDay++;
+      if (shiftType === '24') rec.a24++; else rec.a12++;
+      rec.total++;
+      added.push(emp.name);
+    });
+
+    if (added.length > 0) saveState();
+    return { added, rejected };
+  }
+
+  function removeAssignment(di, empId) {
+    const day = state.schedule[di];
+    if (!day) return false;
+    const i = day.assignments.findIndex(a => a.empId === empId);
+    if (i === -1) return false;
+    day.assignments.splice(i, 1);
+    saveState();
+    return true;
+  }
+
+  function changeAssignmentType(di, empId) {
+    const day = state.schedule[di];
+    if (!day) return { ok: false, reason: 'يوم غير صالح' };
+    const item = day.assignments.find(a => a.empId === empId);
+    if (!item) return { ok: false, reason: 'التعيين غير موجود' };
+    const emp = getEmp(empId);
+    if (!emp) return { ok: false, reason: 'الفرد غير موجود' };
+
+    const target = item.type === '24' ? '12' : '24';
+    const rec = getEmployeeCounts().get(empId);
+    const dc = getDayCounts(di);
+
+    if (target === '24') {
+      if (rec.a24 >= emp.max24) return { ok: false, reason: `${emp.name} وصل للحد الأقصى لنوبات 24 ساعة (${rec.a24}/${emp.max24})` };
+      if (dc.c24 >= state.settings.perDay24) return { ok: false, reason: `تم بلوغ الحد اليومي لنوبات 24 ساعة (${state.settings.perDay24}) في يوم ${day.day}` };
+    } else {
+      if (rec.a12 >= emp.max12) return { ok: false, reason: `${emp.name} وصل للحد الأقصى لنوبات 12 ساعة (${rec.a12}/${emp.max12})` };
+      if (dc.c12 >= state.settings.perDay12) return { ok: false, reason: `تم بلوغ الحد اليومي لنوبات 12 ساعة (${state.settings.perDay12}) في يوم ${day.day}` };
+    }
+    item.type = target;
+    saveState();
+    return { ok: true, newType: target };
+  }
+
+  function toggleAssignmentLock(di, empId) {
+    const day = state.schedule[di];
+    if (!day) return false;
+    const item = day.assignments.find(a => a.empId === empId);
+    if (!item) return false;
+    item.locked = !item.locked;
+    saveState();
+    return item.locked;
+  }
+
+  function generateAutomaticSchedule(preserveLocked) {
+    savePrevSnapshot();
+    const totalDays = daysInMonth(state.year, state.month);
+    const p24 = state.settings.perDay24;
+    const p12 = state.settings.perDay12;
+
+    const newSched = [];
+    for (let d = 1; d <= totalDays; d++) {
+      const old = state.schedule[d - 1];
+      const kept = (preserveLocked && old)
+        ? old.assignments.filter(a => a.locked && getEmp(a.empId)).map(a => ({ ...a }))
+        : [];
+      const note = (preserveLocked && old && typeof old.note === 'string') ? old.note : '';
+      newSched.push({ day: d, assignments: kept, note });
+    }
+
+    const u24 = new Map(), u12 = new Map(), daysWorked = new Map();
+    state.employees.forEach(e => { u24.set(e.id, 0); u12.set(e.id, 0); daysWorked.set(e.id, new Set()); });
+
+    let preservedCount = 0;
+    newSched.forEach((day, idx) => {
+      day.assignments.forEach(a => {
+        preservedCount++;
+        if (a.type === '24') u24.set(a.empId, u24.get(a.empId) + 1);
+        else u12.set(a.empId, u12.get(a.empId) + 1);
+        daysWorked.get(a.empId).add(idx + 1);
+      });
+    });
+
+    function minGap(empId, d) {
+      const s = daysWorked.get(empId);
+      if (!s || s.size === 0) return 99;
+      let g = 99;
+      s.forEach(od => { const diff = Math.abs(d - od); if (diff < g) g = diff; });
+      return g;
+    }
+
+    function pickBest(cands, d, type) {
+      if (!cands.length) return null;
+      const pool = shuffle(cands.slice()); // Fixed V3 shuffle bug!
+      pool.sort((a, b) => {
+        const gA = minGap(a.id, d), gB = minGap(b.id, d);
+        const adjA = gA <= 1 ? 1 : 0, adjB = gB <= 1 ? 1 : 0;
+        if (adjA !== adjB) return adjA - adjB;
+        const rA = (type === '24' ? u24.get(a.id) : u12.get(a.id)) / Math.max(1, type === '24' ? a.max24 : a.max12);
+        const rB = (type === '24' ? u24.get(b.id) : u12.get(b.id)) / Math.max(1, type === '24' ? b.max24 : b.max12);
+        if (Math.abs(rA - rB) > 0.001) return rA - rB;
+        const tA = u24.get(a.id) + u12.get(a.id), tB = u24.get(b.id) + u12.get(b.id);
+        if (tA !== tB) return tA - tB;
+        return gB - gA;
+      });
+      return pool[0];
+    }
+
+    let added24 = 0, added12 = 0;
+    const unfilled = [];
+
+    for (let i = 0; i < totalDays; i++) {
+      const d = i + 1;
+      const day = newSched[i];
+      const chosen = new Set(day.assignments.map(a => a.empId));
+
+      let c24 = day.assignments.filter(a => a.type === '24').length;
+      while (c24 < p24) {
+        const pick = pickBest(state.employees.filter(e => !chosen.has(e.id) && u24.get(e.id) < e.max24), d, '24');
+        if (!pick) break;
+        day.assignments.push({ empId: pick.id, type: '24', locked: false });
+        chosen.add(pick.id); u24.set(pick.id, u24.get(pick.id) + 1); daysWorked.get(pick.id).add(d);
+        c24++; added24++;
+      }
+
+      let c12 = day.assignments.filter(a => a.type === '12').length;
+      while (c12 < p12) {
+        const pick = pickBest(state.employees.filter(e => !chosen.has(e.id) && u12.get(e.id) < e.max12), d, '12');
+        if (!pick) break;
+        day.assignments.push({ empId: pick.id, type: '12', locked: false });
+        chosen.add(pick.id); u12.set(pick.id, u12.get(pick.id) + 1); daysWorked.get(pick.id).add(d);
+        c12++; added12++;
+      }
+
+      if (c24 < p24) unfilled.push(`يوم ${d} (${dayNameAr(state.year, state.month, d)}): ${c24}/${p24}`);
+    }
+
+    state.schedule = newSched;
+    saveState();
+    return { added24, added12, preservedCount, unfilled };
+  }
+
+  function validateSchedule() {
+    const errors = [], warnings = [];
+    const expected = daysInMonth(state.year, state.month);
+    if (state.schedule.length !== expected) {
+      errors.push({ msg: `عدد أيام الجدول (${state.schedule.length}) لا يطابق الشهر (${expected})`, dayIndex: null });
+    }
+    const counts = getEmployeeCounts();
+    state.schedule.forEach((day, di) => {
+      const seen = new Set();
+      let c24 = 0, c12 = 0;
+      day.assignments.forEach(a => {
+        const emp = getEmp(a.empId);
+        if (!emp) { errors.push({ msg: `يوم ${day.day}: فرد غير موجود`, dayIndex: di }); return; }
+        if (seen.has(a.empId)) errors.push({ msg: `يوم ${day.day}: تكرار ${emp.name}`, dayIndex: di });
+        seen.add(a.empId);
+        if (a.type === '24') c24++; else if (a.type === '12') c12++;
+        else errors.push({ msg: `يوم ${day.day}: نوع نوبة غير صالح`, dayIndex: di });
+      });
+      if (c24 > state.settings.perDay24) errors.push({ msg: `يوم ${day.day}: تجاوز حد 24س (${c24}/${state.settings.perDay24})`, dayIndex: di });
+      else if (c24 < state.settings.perDay24) warnings.push({ msg: `يوم ${day.day}: نقص في 24س (${c24}/${state.settings.perDay24})`, dayIndex: di });
+      if (c12 > state.settings.perDay12) errors.push({ msg: `يوم ${day.day}: تجاوز حد 12س (${c12}/${state.settings.perDay12})`, dayIndex: di });
+    });
+    state.employees.forEach(e => {
+      const r = counts.get(e.id) || { a24: 0, a12: 0 };
+      if (r.a24 > e.max24) errors.push({ msg: `${e.name}: تجاوز حصة 24س (${r.a24}/${e.max24})`, dayIndex: null });
+      if (r.a12 > e.max12) errors.push({ msg: `${e.name}: تجاوز حصة 12س (${r.a12}/${e.max12})`, dayIndex: null });
+    });
+    const status = errors.length ? 'error' : warnings.length ? 'warning' : 'complete';
+    return { status, errors, warnings };
+  }
+
+  // =========================================================================
+  // 5. MEASURED A4 LANDSCAPE PRINT ENGINE (ZERO SPLIT DAYS)
+  // =========================================================================
+  function buildPrintRow(day, di) {
+    const dName = dayNameAr(state.year, state.month, day.day);
+    const l24 = day.assignments.filter(a => a.type === '24').map(a => getEmp(a.empId)?.name).filter(Boolean);
+    const l12 = day.assignments.filter(a => a.type === '12').map(a => getEmp(a.empId)?.name).filter(Boolean);
+    const h24 = l24.length ? `<div class="pp-names-24">${l24.map(n => `<span class="pp-emp-24">${esc(n)}</span>`).join('')}</div>` : '<span style="color:#94a3b8">—</span>';
+    const h12 = l12.length ? l12.map(n => `<span class="pp-emp-12">${esc(n)}</span>`).join(' ') : '<span style="color:#94a3b8">—</span>';
+    return `<tr data-day-index="${di}">
+      <td class="pp-day-cell">${day.day}<span class="pp-day-sub">${esc(dName)}</span></td>
+      <td>${h24}</td>
+      <td style="text-align:center">${h12}</td>
+      <td class="pp-note-cell">${esc(day.note || '')}</td>
+    </tr>`;
+  }
+
+  function buildFinalBlock(totals) {
+    const ops = state.company.opsManager ? esc(state.company.opsManager) : '....................................';
+    const sec = state.company.secManager ? esc(state.company.secManager) : '....................................';
+    const gNote = (state.company.generalNote || '').trim()
+      ? `<div class="pp-gen-note"><strong>ملاحظة المدير:</strong> ${esc(state.company.generalNote)}</div>` : '';
+    return `<div class="pp-final-block">
+      <div class="pp-summary-strip">
+        إجمالي الأفراد: ${state.employees.length} &nbsp;|&nbsp;
+        إجمالي نوبات 24 ساعة: ${totals.t24} &nbsp;|&nbsp;
+        إجمالي نوبات 12 ساعة: ${totals.t12} &nbsp;|&nbsp;
+        أيام الشهر: ${state.schedule.length}
+      </div>
+      ${gNote}
+      <div class="pp-sigs">
+        <div class="pp-sig-box">
+          <div class="pp-sig-role">توقيع مسؤول التشغيل</div>
+          <div class="pp-sig-name">الاسم: ${ops}</div>
+          <div class="pp-sig-line">التوقيع</div>
+        </div>
+        <div class="pp-sig-box">
+          <div class="pp-sig-role">توقيع مدير عام الأمن</div>
+          <div class="pp-sig-name">الاسم: ${sec}</div>
+          <div class="pp-sig-line">التوقيع</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function buildPageHtml(pageObj, pIdx, totalP, totals, issueDate) {
+    const co = esc(state.company.name || 'شركة الأمن والحراسة');
+    const period = `${MONTHS_AR[state.month]} ${state.year}`;
+    const rows = pageObj.days.map(x => buildPrintRow(x.dayObj, x.di)).join('');
+    const fin = pageObj.includeFinal ? buildFinalBlock(totals) : '';
+    return `<div class="print-page${pageObj.compact ? ' density-compact' : ''}" data-page-index="${pIdx}">
+      <div>
+        <div class="pp-header">
+          <div class="pp-header-right">
+            <h2>${co}</h2>
+            <p>الجدول الشهري للنوبات — ${period}</p>
+          </div>
+          <div class="pp-header-left">
+            <div>تاريخ الإصدار: ${issueDate}</div>
+            <div>الصفحة ${pIdx + 1} من ${totalP}</div>
+          </div>
+        </div>
+        <div class="pp-body">
+          <table class="pp-table">
+            <thead>
+              <tr>
+                <th style="width:9%">اليوم</th>
+                <th style="width:57%">أفراد نوبة 24 ساعة</th>
+                <th style="width:16%">نوبة 12 ساعة</th>
+                <th style="width:18%">ملاحظات</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          ${fin}
+        </div>
+      </div>
+      <div class="pp-footer">
+        <span>نظام الجدول الشهري الذكي للنوبات — ${co}</span>
+        <span>${period} — صفحة ${pIdx + 1} / ${totalP}</span>
+      </div>
+    </div>`;
+  }
+
+  function measureMetrics(compact, totals) {
+    const sb = document.getElementById('print-measure-sandbox');
+    const rows = state.schedule.map((d, di) => buildPrintRow(d, di)).join('');
+    sb.innerHTML = `<div id="ms-b" style="height:184mm;width:1px"></div>
+      <div class="print-page${compact ? ' density-compact' : ''}" style="min-height:auto;height:auto">
+        <div class="pp-header" id="ms-h"><div class="pp-header-right"><h2>${esc(state.company.name || 'شركة الأمن والحراسة')}</h2><p>الجدول الشهري</p></div><div class="pp-header-left"><div>1</div><div>2</div></div></div>
+        <table class="pp-table"><thead id="ms-th"><tr><th style="width:9%">اليوم</th><th style="width:57%">24س</th><th style="width:16%">12س</th><th style="width:18%">ملاحظات</th></tr></thead><tbody id="ms-tb">${rows}</tbody></table>
+        <div id="ms-fn">${buildFinalBlock(totals)}</div>
+        <div class="pp-footer" id="ms-ft"><span>1</span><span>2</span></div>
+      </div>`;
+    const budget = document.getElementById('ms-b').getBoundingClientRect().height;
+    const hPx = document.getElementById('ms-h').getBoundingClientRect().height + 10;
+    const thPx = document.getElementById('ms-th').getBoundingClientRect().height + 2;
+    const ftPx = document.getElementById('ms-ft').getBoundingClientRect().height + 12;
+    const fnPx = document.getElementById('ms-fn').getBoundingClientRect().height + 14;
+    const avail = Math.max(220, budget - hPx - thPx - ftPx - 48);
+    const rowH = Array.from(document.querySelectorAll('#ms-tb tr')).map(tr => Math.ceil(tr.getBoundingClientRect().height));
+    sb.innerHTML = '';
+    return { avail, fnPx, rowH };
+  }
+
+  function buildPrintPages() {
+    const t24 = state.schedule.reduce((s, d) => s + d.assignments.filter(a => a.type === '24').length, 0);
+    const t12 = state.schedule.reduce((s, d) => s + d.assignments.filter(a => a.type === '12').length, 0);
+    const totals = { t24, t12 };
+    const nM = measureMetrics(false, totals);
+    const cM = measureMetrics(true, totals);
+    const MAX_DAYS = 5;
+    const pages = [];
+    let cur = 0;
+
+    while (cur < state.schedule.length) {
+      let grp = [], used = 0, comp = false;
+      while (cur + grp.length < state.schedule.length && grp.length < MAX_DAYS) {
+        const di = cur + grp.length;
+        if (used + nM.rowH[di] <= nM.avail) { grp.push({ di, dayObj: state.schedule[di] }); used += nM.rowH[di]; }
+        else break;
+      }
+      const rem = state.schedule.length - cur;
+      if ((grp.length < 3 && rem >= 3) || grp.length === 0) {
+        const cg = []; let cu = 0;
+        while (cur + cg.length < state.schedule.length && cg.length < MAX_DAYS) {
+          const di = cur + cg.length;
+          if (cu + cM.rowH[di] <= cM.avail) { cg.push({ di, dayObj: state.schedule[di] }); cu += cM.rowH[di]; }
+          else break;
+        }
+        if (cg.length > grp.length || grp.length === 0) {
+          comp = true;
+          grp = cg.length ? cg : [{ di: cur, dayObj: state.schedule[cur] }];
+          used = cg.length ? cu : cM.rowH[cur];
+        }
+      }
+      if (!grp.length) { grp = [{ di: cur, dayObj: state.schedule[cur] }]; used = cM.rowH[cur]; comp = true; }
+      pages.push({ days: grp, usedH: used, compact: comp, includeFinal: false });
+      cur += grp.length;
+    }
+
+    if (pages.length) {
+      const last = pages[pages.length - 1];
+      const m = last.compact ? cM : nM;
+      if (last.usedH + m.fnPx <= m.avail) {
+        last.includeFinal = true;
+      } else {
+        const lCompH = last.days.reduce((s, x) => s + cM.rowH[x.di], 0);
+        if (lCompH + cM.fnPx <= cM.avail) {
+          last.compact = true; last.usedH = lCompH; last.includeFinal = true;
+        } else if (last.days.length > 1) {
+          const moved = [];
+          while (last.days.length > 1) {
+            moved.unshift(last.days.pop());
+            const mh = moved.reduce((s, x) => s + nM.rowH[x.di], 0);
+            if (mh + nM.fnPx <= nM.avail && last.days.length <= moved.length + 2) break;
+          }
+          const mh = moved.reduce((s, x) => s + nM.rowH[x.di], 0);
+          pages.push({ days: moved, usedH: mh, compact: mh + nM.fnPx > nM.avail, includeFinal: true });
+        } else {
+          pages.push({ days: [], usedH: 0, compact: false, includeFinal: true });
+        }
+      }
+
+      if (pages.length >= 2) {
+        const prev = pages[pages.length - 2], curr = pages[pages.length - 1];
+        if (curr.days.length === 1 && prev.days.length >= 4) {
+          const cand = prev.days[prev.days.length - 1];
+          const cm = curr.compact ? cM : nM;
+          const newH = curr.days.reduce((s, x) => s + cm.rowH[x.di], 0) + cm.rowH[cand.di] + (curr.includeFinal ? cm.fnPx : 0);
+          if (newH <= cm.avail) { prev.days.pop(); curr.days.unshift(cand); }
+        }
+      }
+    }
+
+    const issue = new Date().toLocaleDateString('ar-EG');
+    const html = pages.map((p, i) => buildPageHtml(p, i, pages.length, totals, issue)).join('');
+    ui.printPages = pages;
+    if (ui.printPageIdx >= pages.length) ui.printPageIdx = Math.max(0, pages.length - 1);
+    document.getElementById('print-output-area').innerHTML = html;
+    document.getElementById('print-preview-stage').innerHTML = html;
+    updatePrintPreviewUI();
+
+    const compCnt = pages.filter(p => p.compact).length;
+    document.getElementById('pr-pages-badge').textContent = `الصفحات: ${pages.length} (A4 أفقي)`;
+    document.getElementById('pr-density-badge').textContent = compCnt ? `الوضع: تلقائي (${compCnt} مضغوطة)` : 'الوضع: قياسي متوازن';
+    return pages;
+  }
+
+  function updatePrintPreviewUI() {
+    const els = document.querySelectorAll('#print-preview-stage .print-page');
+    const total = els.length;
+    els.forEach((el, i) => el.classList.toggle('hidden-preview', !ui.printShowAll && i !== ui.printPageIdx));
+    document.getElementById('pr-indicator').textContent = total ? (ui.printShowAll ? `جميع الصفحات (${total})` : `صفحة ${ui.printPageIdx + 1} من ${total}`) : '—';
+    document.getElementById('pr-prev').disabled = ui.printShowAll || ui.printPageIdx <= 0;
+    document.getElementById('pr-next').disabled = ui.printShowAll || ui.printPageIdx >= total - 1;
+    document.getElementById('pr-all-btn').textContent = ui.printShowAll ? 'صفحة واحدة' : 'عرض الكل';
+  }
+
+  // =========================================================================
+  // 6. UI RENDERERS (FAITHFUL TO ORIGINAL V3)
+  // =========================================================================
+  function renderPeriodControls() {
+    const mSel = document.getElementById('sel-month');
+    if (mSel.options.length === 0) {
+      MONTHS_AR.forEach((m, i) => { const o = document.createElement('option'); o.value = i; o.textContent = m; mSel.appendChild(o); });
+    }
+    mSel.value = state.month;
+    document.getElementById('sel-year').value = state.year;
+    document.getElementById('per-day-24').value = state.settings.perDay24;
+    document.getElementById('per-day-12').value = state.settings.perDay12;
+    document.getElementById('period-summary-label').textContent = `${MONTHS_AR[state.month]} ${state.year} (${state.schedule.length} يوم)`;
+  }
+
+  function renderNamesGrid() {
+    const counts = getEmployeeCounts();
+    const q = ui.empFilter.trim().toLowerCase();
+    const list = state.employees.filter(e => !q || e.name.toLowerCase().includes(q));
+
+    document.getElementById('names-grid').innerHTML = list.map(e => {
+      const rec = counts.get(e.id) || { a24: 0, a12: 0 };
+      const has = e.max24 > 0 || e.max12 > 0;
+      return `<div class="pcard${has ? ' has-shifts' : ''}">
+        <div class="pcard-top">
+          <div class="pcard-name">${esc(e.name)}</div>
+          <button class="pcard-edit" title="تعديل الاسم والحدود" onclick="openEditEmp('${e.id}')">✎</button>
+        </div>
+        <div class="pcard-badges">
+          <span class="badge b24">24س: ${rec.a24}/${e.max24}</span>
+          <span class="badge b12">12س: ${rec.a12}/${e.max12}</span>
+        </div>
+        <div class="pcard-btns">
+          <button class="pbtn p24" onclick="adjQuota('${e.id}','max24',1)" ${e.max24 >= 31 ? 'disabled' : ''}>+24</button>
+          <button class="pbtn pminus" onclick="adjQuota('${e.id}','max24',-1)" ${e.max24 <= 0 ? 'disabled' : ''}>-</button>
+          <button class="pbtn p12" onclick="adjQuota('${e.id}','max12',1)" ${e.max12 >= 31 ? 'disabled' : ''}>+12</button>
+          <button class="pbtn pminus" onclick="adjQuota('${e.id}','max12',-1)" ${e.max12 <= 0 ? 'disabled' : ''}>-</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('si-total').textContent = state.employees.length;
+    document.getElementById('si-24').textContent = state.employees.reduce((s, e) => s + e.max24, 0);
+    document.getElementById('si-12').textContent = state.employees.reduce((s, e) => s + e.max12, 0);
+    document.getElementById('si-set').textContent = state.employees.filter(e => e.max24 > 0 || e.max12 > 0).length;
+  }
+
+  function renderValidationStrip() {
+    const val = validateSchedule();
+    const el = document.getElementById('validation-strip');
+    const issues = [
+      ...val.errors.map(x => ({ ...x, lvl: 'err' })),
+      ...val.warnings.map(x => ({ ...x, lvl: 'warn' }))
+    ];
+    const label = val.status === 'complete'
+      ? '✓ الجدول مكتمل وسليم — جميع الأيام والحصص مطابقة للقواعد.'
+      : val.status === 'error'
+        ? `✕ يوجد ${val.errors.length} خطأ و ${val.warnings.length} تنبيه في الجدول.`
+        : `⚠ الجدول خالٍ من الأخطاء، ويوجد ${val.warnings.length} تنبيه (نقص تغطية).`;
+
+    const details = (ui.valExpanded && issues.length)
+      ? `<div class="val-details">${issues.slice(0, 40).map(it =>
+          `<div class="val-row">
+            <span>${it.lvl === 'err' ? '🔴' : '🟠'} ${esc(it.msg)}</span>
+            ${it.dayIndex !== null ? `<button class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px" onclick="scrollToDayRow(${it.dayIndex})">انتقال</button>` : ''}
+          </div>`).join('')}</div>`
+      : '';
+
+    el.innerHTML = `<div class="val-strip ${val.status}">
+      <div class="val-strip-top">
+        <span>${label}</span>
+        ${issues.length ? `<button class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.5px" onclick="toggleValDetails()">${ui.valExpanded ? 'إخفاء التفاصيل' : 'عرض التفاصيل (' + issues.length + ')'}</button>` : ''}
+      </div>
+      ${details}
+    </div>`;
+  }
+
+  function renderReviewTable() {
+    document.getElementById('rev-period-label').textContent = `${MONTHS_AR[state.month]} ${state.year}`;
+    renderValidationStrip();
+
+    const q = ui.revSearch.trim().toLowerCase();
+    let html = `<thead><tr>
+      <th style="width:105px">اليوم</th>
+      <th>الأفراد والنوبات</th>
+      <th style="width:170px">ملاحظات</th>
+    </tr></thead><tbody>`;
+
+    state.schedule.forEach((day, di) => {
+      const dc = getDayCounts(di);
+      if (ui.incompleteOnly && dc.c24 >= state.settings.perDay24) return;
+      const dName = dayNameAr(state.year, state.month, day.day);
+      if (q) {
+        const hitDay = String(day.day).includes(q) || dName.includes(q);
+        const hitEmp = day.assignments.some(a => (getEmp(a.empId)?.name || '').toLowerCase().includes(q));
+        if (!hitDay && !hitEmp) return;
+      }
+
+      const covCls = (dc.c24 > state.settings.perDay24 || dc.c12 > state.settings.perDay12) ? 'err' : dc.c24 === state.settings.perDay24 ? 'ok' : 'warn';
+      const tags = day.assignments.filter(a => ui.showView[a.type]).map(a => {
+        const name = getEmp(a.empId)?.name || a.empId;
+        return `<span class="shift-tag ${a.type === '24' ? 'tag24' : 'tag12'}${a.locked ? ' locked' : ''}">
+          <span class="tag-name" title="اضغط لتبديل 24 ⇄ 12" onclick="handleToggleType(${di},'${a.empId}')">${esc(name)} — ${a.type}س</span>
+          <button class="tag-btn" title="قفل/فك قفل" onclick="handleToggleLock(${di},'${a.empId}')">${a.locked ? '🔒' : '🔓'}</button>
+          <button class="tag-btn tag-del" title="حذف" onclick="handleDelShift(${di},'${a.empId}')">×</button>
+        </span>`;
+      }).join('');
+
+      html += `<tr id="day-row-${di}">
+        <td class="td-day">
+          ${day.day}
+          <span class="td-day-sub">${dName}</span>
+          <span class="td-day-cov ${covCls}">24س:${dc.c24}/${state.settings.perDay24} | 12س:${dc.c12}/${state.settings.perDay12}</span>
+        </td>
+        <td>
+          <div class="cell-wrap">
+            ${tags}
+            <button class="add-btn" onclick="openBulkModal(${di})">+ إضافة أفراد</button>
+          </div>
+        </td>
+        <td class="td-note">
+          <textarea class="note-in" rows="2" placeholder="ملاحظة..." onchange="handleDayNote(${di},this.value)">${esc(day.note || '')}</textarea>
+        </td>
+      </tr>`;
+    });
+
+    html += '</tbody>';
+    document.getElementById('review-tbl').innerHTML = html;
+
+    document.getElementById('company-in').value = state.company.name || '';
+    document.getElementById('gen-note-in').value = state.company.generalNote || '';
+    document.getElementById('ops-mgr-in').value = state.company.opsManager || '';
+    document.getElementById('sec-mgr-in').value = state.company.secManager || '';
+  }
+
+  function renderBulkModalList() {
+    const di = ui.bulkDayIndex;
+    if (di < 0 || !state.schedule[di]) return;
+    const day = state.schedule[di];
+    const counts = getEmployeeCounts();
+    const dc = getDayCounts(di);
+    const q = ui.bulkSearch.trim().toLowerCase();
+
+    document.getElementById('bulk-modal-title').textContent =
+      `إضافة أفراد — ${dayNameAr(state.year, state.month, day.day)} ${day.day} ${MONTHS_AR[state.month]} ${state.year}`;
+
+    const rows = state.employees.filter(e => !q || e.name.toLowerCase().includes(q)).map(e => {
+      const rec = counts.get(e.id);
+      const onDay = day.assignments.find(a => a.empId === e.id);
+      const used = ui.bulkShift === '24' ? rec.a24 : rec.a12;
+      const lim = ui.bulkShift === '24' ? e.max24 : e.max12;
+      const rem = lim - used;
+
+      let dot = 'dot-g', stCls = '', stBadge = '<span class="badge b12">متاح</span>';
+      if (onDay) { dot = 'dot-b'; stCls = ' st-assigned'; stBadge = `<span class="badge b24">مُعيّن (${onDay.type}س)</span>`; }
+      else if (rem <= 0) { dot = 'dot-r'; stCls = ' st-exceeded'; stBadge = '<span class="badge berr">مكتمل الحصة</span>'; }
+      else if (rem === 1) { dot = 'dot-o'; stBadge = '<span class="badge bwarn">قريب من الحد</span>'; }
+
+      const chk = ui.bulkSelected.has(e.id);
+      return `<label class="bulk-row${stCls}${chk ? ' checked' : ''}">
+        <input type="checkbox" ${chk ? 'checked' : ''} onchange="toggleBulkPick('${e.id}',this.checked)">
+        <div class="bulk-name"><span class="dot ${dot}"></span><span>${esc(e.name)}</span></div>
+        <div class="bulk-q">
+          <span>24س: <strong>${rec.a24}/${e.max24}</strong> (متبقي ${Math.max(0, e.max24 - rec.a24)})</span>
+          <span>| 12س: <strong>${rec.a12}/${e.max12}</strong></span>
+        </div>
+        ${stBadge}
+      </label>`;
+    }).join('');
+
+    document.getElementById('bulk-list').innerHTML = rows || '<div style="padding:14px;text-align:center;color:#64748b">لا توجد نتائج مطابقة</div>';
+
+    const n = ui.bulkSelected.size;
+    const remSlots = ui.bulkShift === '24' ? Math.max(0, state.settings.perDay24 - dc.c24) : Math.max(0, state.settings.perDay12 - dc.c12);
+    document.getElementById('bulk-slot-info').textContent = `متبقي اليوم لنوبة ${ui.bulkShift}س: ${remSlots}`;
+    document.getElementById('bulk-sel-badge').textContent = `المحدد: ${n}`;
+    const btn = document.getElementById('btn-bulk-confirm');
+    btn.textContent = `+ إضافة المحددين (${n})`;
+    btn.className = `btn ${ui.bulkShift === '24' ? 'btn-blue' : 'btn-green'} btn-sm`;
+    btn.disabled = n === 0;
+  }
+
+  function refreshAll() {
+    renderPeriodControls();
+    if (ui.phase === 1) renderNamesGrid();
+    else if (ui.phase === 2) renderReviewTable();
+    else if (ui.phase === 3) buildPrintPages();
+  }
+
+  // =========================================================================
+  // 7. USER INTERACTIONS
+  // =========================================================================
+  function toast(msg, type = 'info') {
+    const w = document.getElementById('toast-wrap');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    w.appendChild(el);
+    setTimeout(() => el.remove(), 3800);
+  }
+
+  function openDialog(title, bodyHtml, footerHtml) {
+    document.getElementById('dialog-title').textContent = title;
+    document.getElementById('dialog-body').innerHTML = bodyHtml;
+    document.getElementById('dialog-footer').innerHTML = footerHtml;
+    document.getElementById('dialog-modal').classList.add('open');
+  }
+
+  window.closeDialog = function() {
+    document.getElementById('dialog-modal').classList.remove('open');
+  };
+
+  window.goPhase = function(p) {
+    ui.phase = p;
+    document.getElementById('view-input').style.display = p === 1 ? '' : 'none';
+    document.getElementById('view-review').style.display = p === 2 ? '' : 'none';
+    document.getElementById('view-print').style.display = p === 3 ? '' : 'none';
+    [1, 2, 3].forEach(i => {
+      const el = document.getElementById('ph' + i);
+      el.className = 'phase' + (i === p ? ' active' : i < p ? ' done' : '');
+    });
+    refreshAll();
+  };
+
+  window.fillAllMax = function() {
+    state.employees.forEach(e => { e.max24 = DEFAULT_MAX24; e.max12 = DEFAULT_MAX12; });
+    saveState();
+    renderNamesGrid();
+    toast('تم تعيين الحد الأقصى (6×24س + 1×12س) لجميع الأفراد', 'success');
+  };
+
+  window.adjQuota = function(id, field, delta) {
+    const e = getEmp(id);
+    if (!e) return;
+    e[field] = Math.max(0, Math.min(31, e[field] + delta));
+    saveState();
+    renderNamesGrid();
+  };
+
+  window.openEditEmp = function(id) {
+    const e = getEmp(id);
+    if (!e) return;
+    openDialog(
+      'تعديل بيانات الفرد',
+      `<div style="display:flex;flex-direction:column;gap:10px">
+        <div class="field"><label>الاسم</label><input id="ed-name" value="${esc(e.name)}"></div>
+        <div class="field"><label>الحد الأقصى لنوبات 24 ساعة</label><input type="number" id="ed-m24" min="0" max="31" value="${e.max24}"></div>
+        <div class="field"><label>الحد الأقصى لنوبات 12 ساعة</label><input type="number" id="ed-m12" min="0" max="31" value="${e.max12}"></div>
+      </div>`,
+      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+       <button class="btn btn-navy btn-sm" onclick="saveEmpEdit('${e.id}')">حفظ</button>`
+    );
+  };
+
+  window.saveEmpEdit = function(id) {
+    const e = getEmp(id);
+    if (!e) return;
+    const name = (document.getElementById('ed-name').value || '').trim();
+    if (!name) { toast('الاسم مطلوب', 'error'); return; }
+    e.name = name;
+    e.max24 = Math.max(0, Math.min(31, parseInt(document.getElementById('ed-m24').value, 10) || 0));
+    e.max12 = Math.max(0, Math.min(31, parseInt(document.getElementById('ed-m12').value, 10) || 0));
+    saveState();
+    closeDialog();
+    renderNamesGrid();
+    toast('تم تحديث بيانات الفرد', 'success');
+  };
+
+  window.openAddEmployeeModal = function() {
+    openDialog(
+      'إضافة فرد جديد',
+      `<div style="display:flex;flex-direction:column;gap:10px">
+        <div class="field"><label>الاسم</label><input id="nw-name" placeholder="أدخل اسم الفرد"></div>
+        <div class="field"><label>الحد الأقصى 24 ساعة</label><input type="number" id="nw-m24" min="0" max="31" value="6"></div>
+        <div class="field"><label>الحد الأقصى 12 ساعة</label><input type="number" id="nw-m12" min="0" max="31" value="1"></div>
+      </div>`,
+      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+       <button class="btn btn-green btn-sm" onclick="doAddEmp()">إضافة</button>`
+    );
+  };
+
+  window.doAddEmp = function() {
+    const name = (document.getElementById('nw-name').value || '').trim();
+    if (!name) { toast('يرجى إدخال الاسم', 'error'); return; }
+    state.employees.push({
+      id: 'emp_' + Date.now(),
+      name,
+      max24: Math.max(0, Math.min(31, parseInt(document.getElementById('nw-m24').value, 10) || 0)),
+      max12: Math.max(0, Math.min(31, parseInt(document.getElementById('nw-m12').value, 10) || 0))
+    });
+    saveState();
+    closeDialog();
+    renderNamesGrid();
+    toast('تمت إضافة الفرد بنجاح', 'success');
+  };
+
+  window.confirmRestoreDefaults = function() {
+    openDialog(
+      'استعادة القائمة الأصلية (29 فرداً)',
+      '<p>سيتم استعادة أسماء الـ 29 فرداً الأصليين بحدودهم الافتراضية (6×24س + 1×12س).</p>',
+      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+       <button class="btn btn-navy btn-sm" onclick="doRestoreDefaults()">استعادة</button>`
+    );
+  };
+
+  window.doRestoreDefaults = function() {
+    savePrevSnapshot();
+    state.employees = createDefaultEmployees();
+    const valid = new Set(state.employees.map(e => e.id));
+    state.schedule.forEach(d => { d.assignments = d.assignments.filter(a => valid.has(a.empId)); });
+    saveState();
+    closeDialog();
+    refreshAll();
+    toast('تمت استعادة الـ 29 فرداً الأصليين', 'success');
+  };
+
+  window.openGenerateConfirm = function() {
+    const total = state.schedule.reduce((s, d) => s + d.assignments.length, 0);
+    const locked = state.schedule.reduce((s, d) => s + d.assignments.filter(a => a.locked).length, 0);
+    if (total === 0) {
+      runAutoGen(false);
+      return;
+    }
+    openDialog(
+      'توليد الجدول الذكي',
+      `<p style="margin-bottom:8px">يوجد حالياً <strong>${total}</strong> تعيين في الجدول (منها <strong>${locked}</strong> تعيين مقفل 🔒).</p>
+       <p style="font-size:12px;color:#475569">يمكنك استبدال الجدول بالكامل أو الاحتفاظ بالتعيينات المقفلة (يُحفظ تراجع تلقائي قبل التوليد).</p>`,
+      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+       ${locked > 0 ? `<button class="btn btn-blue btn-sm" onclick="runAutoGen(true)">⚡ حفظ المقفلين (${locked})</button>` : ''}
+       <button class="btn btn-navy btn-sm" onclick="runAutoGen(false)">⚡ استبدال الكل</button>`
+    );
+  };
+
+  window.runAutoGen = function(preserveLocked) {
+    closeDialog();
+    const rep = generateAutomaticSchedule(preserveLocked);
+    goPhase(2);
+    const msg = `تم التوليد: ${rep.added24} نوبة 24س + ${rep.added12} نوبة 12س` + (rep.preservedCount ? ` (مع حفظ ${rep.preservedCount} مقفل)` : '');
+    toast(msg, rep.unfilled.length ? 'warning' : 'success');
+  };
+
+  window.confirmResetAll = function() {
+    openDialog(
+      'تأكيد إعادة الضبط',
+      '<p style="color:#b91c1c;font-weight:700">سيتم مسح الجدول وإعادة الإعدادات الافتراضية (مع حفظ نسخة للتراجع).</p>',
+      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+       <button class="btn btn-danger-solid btn-sm" onclick="doResetAll()">إعادة ضبط</button>`
+    );
+  };
+
+  window.doResetAll = function() {
+    savePrevSnapshot();
+    state = createDefaultState();
+    saveState();
+    closeDialog();
+    goPhase(1);
+    toast('تمت إعادة الضبط', 'success');
+  };
+
+  // Review & Bulk Modal Handlers
+  window.toggleView = function(t) {
+    ui.showView[t] = !ui.showView[t];
+    document.getElementById('tog-' + t).classList.toggle('active', ui.showView[t]);
+    renderReviewTable();
+  };
+
+  window.toggleIncompleteOnly = function() {
+    ui.incompleteOnly = !ui.incompleteOnly;
+    document.getElementById('tog-inc').classList.toggle('active', ui.incompleteOnly);
+    renderReviewTable();
+  };
+
+  window.toggleValDetails = function() {
+    ui.valExpanded = !ui.valExpanded;
+    renderValidationStrip();
+  };
+
+  window.scrollToDayRow = function(di) {
+    const row = document.getElementById('day-row-' + di);
+    if (!row) return;
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.classList.add('row-highlight');
+    setTimeout(() => row.classList.remove('row-highlight'), 1800);
+  };
+
+  window.handleDelShift = function(di, empId) {
+    if (removeAssignment(di, empId)) renderReviewTable();
+  };
+
+  window.handleToggleType = function(di, empId) {
+    const res = changeAssignmentType(di, empId);
+    if (res.ok) { renderReviewTable(); toast(`تم التغيير إلى ${res.newType} ساعة`, 'success'); }
+    else toast(res.reason, 'error');
+  };
+
+  window.handleToggleLock = function(di, empId) {
+    const l = toggleAssignmentLock(di, empId);
+    renderReviewTable();
+    toast(l ? '🔒 تم قفل التعيين' : '🔓 تم فك القفل', 'info');
+  };
+
+  window.handleDayNote = function(di, val) {
+    if (!state.schedule[di]) return;
+    state.schedule[di].note = val;
+    saveState();
+  };
+
+  window.openBulkModal = function(di) {
+    ui.bulkDayIndex = di;
+    ui.bulkSelected.clear();
+    ui.bulkSearch = '';
+    document.getElementById('bulk-search').value = '';
+    document.getElementById('bulk-feedback').className = 'bulk-feedback';
+    renderBulkModalList();
+    document.getElementById('bulk-modal').classList.add('open');
+  };
+
+  window.closeBulkModal = function() {
+    document.getElementById('bulk-modal').classList.remove('open');
+  };
+
+  window.setBulkShift = function(type) {
+    ui.bulkShift = type;
+    document.getElementById('bseg-24').className = type === '24' ? 'act24' : '';
+    document.getElementById('bseg-12').className = type === '12' ? 'act12' : '';
+    document.getElementById('bulk-feedback').className = 'bulk-feedback';
+    renderBulkModalList();
+  };
+
+  window.toggleBulkPick = function(id, checked) {
+    if (checked) ui.bulkSelected.add(id); else ui.bulkSelected.delete(id);
+    renderBulkModalList();
+  };
+
+  window.bulkSelectAllAvailable = function() {
+    const day = state.schedule[ui.bulkDayIndex];
+    const counts = getEmployeeCounts();
+    const q = ui.bulkSearch.trim().toLowerCase();
+    state.employees.forEach(e => {
+      if (q && !e.name.toLowerCase().includes(q)) return;
+      if (day.assignments.some(a => a.empId === e.id)) return;
+      const rec = counts.get(e.id);
+      const rem = ui.bulkShift === '24' ? (e.max24 - rec.a24) : (e.max12 - rec.a12);
+      if (rem > 0) ui.bulkSelected.add(e.id);
+    });
+    renderBulkModalList();
+  };
+
+  window.bulkClearSelection = function() {
+    ui.bulkSelected.clear();
+    document.getElementById('bulk-feedback').className = 'bulk-feedback';
+    renderBulkModalList();
+  };
+
+  window.executeBulkAdd = function() {
+    const ids = Array.from(ui.bulkSelected);
+    if (!ids.length) return;
+    const res = addAssignmentsBulk(ui.bulkDayIndex, ids, ui.bulkShift);
+    if (res.added.length) ui.bulkSelected.clear();
+
+    const fb = document.getElementById('bulk-feedback');
+    if (res.added.length && !res.rejected.length) {
+      fb.className = 'bulk-feedback show ok';
+      fb.innerHTML = `✓ تمت إضافة ${res.added.length} فرد بنجاح لنوبة ${ui.bulkShift} ساعة.`;
+      toast(`تمت إضافة ${res.added.length} فرد بنجاح`, 'success');
+    } else if (res.added.length && res.rejected.length) {
+      fb.className = 'bulk-feedback show warn';
+      fb.innerHTML = `<strong>تمت إضافة ${res.added.length} وتعذر إضافة ${res.rejected.length}:</strong><ul style="margin:4px 18px 0">${res.rejected.map(r => `<li><strong>${esc(r.name)}:</strong> ${esc(r.reason)}</li>`).join('')}</ul>`;
+      toast(`تمت إضافة ${res.added.length} وتعذر ${res.rejected.length}`, 'warning');
+    } else {
+      fb.className = 'bulk-feedback show err';
+      fb.innerHTML = `<strong>تعذر الإضافة:</strong><ul style="margin:4px 18px 0">${res.rejected.map(r => `<li><strong>${esc(r.name)}:</strong> ${esc(r.reason)}</li>`).join('')}</ul>`;
+      toast('لم تتم إضافة أي فرد — راجع سبب المنع', 'error');
+    }
+
+    renderBulkModalList();
+    renderReviewTable();
+  };
+
+  // Print controls
+  window.stepPrintPage = function(d) {
+    const n = ui.printPageIdx + d;
+    if (n >= 0 && n < ui.printPages.length) { ui.printPageIdx = n; updatePrintPreviewUI(); }
+  };
+  window.toggleShowAllPages = function() { ui.printShowAll = !ui.printShowAll; updatePrintPreviewUI(); };
+  window.triggerPrint = function() { buildPrintPages(); window.print(); };
+
+  // Backup / Restore
+  window.exportBackupJSON = function() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `smart_schedule_v4_${state.year}_${String(state.month + 1).padStart(2, '0')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('تم تصدير النسخة الاحتياطية', 'success');
+  };
+
+  window.importBackupJSON = function(evt) {
+    const f = evt.target.files && evt.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!isValidState(parsed)) { toast('ملف النسخة الاحتياطية غير صالح', 'error'); return; }
+        savePrevSnapshot();
+        state = parsed;
+        saveState();
+        refreshAll();
+        toast('تم استيراد النسخة الاحتياطية بنجاح', 'success');
+      } catch (err) { toast('خطأ في قراءة الملف', 'error'); }
+      evt.target.value = '';
+    };
+    r.readAsText(f);
+  };
+
+  window.confirmRestorePrevious = function() {
+    if (!localStorage.getItem(PREV_KEY)) return;
+    openDialog(
+      'استعادة النسخة السابقة',
+      '<p>سيتم التراجع إلى آخر نسخة محفوظة قبل العملية السابقة.</p>',
+      `<button class="btn btn-outline btn-sm" onclick="closeDialog()">إلغاء</button>
+       <button class="btn btn-blue btn-sm" onclick="doRestorePrev()">استعادة</button>`
+    );
+  };
+
+  window.doRestorePrev = function() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PREV_KEY));
+      if (!isValidState(parsed)) { toast('النسخة غير صالحة', 'error'); closeDialog(); return; }
+      state = parsed;
+      saveState();
+      closeDialog();
+      refreshAll();
+      toast('تمت استعادة النسخة السابقة', 'success');
+    } catch (_) { toast('تعذرت الاستعادة', 'error'); closeDialog(); }
+  };
+
+  function handlePeriodChange() {
+    const m = parseInt(document.getElementById('sel-month').value, 10);
+    const y = parseInt(document.getElementById('sel-year').value, 10);
+    if (isNaN(m) || isNaN(y) || y < 2024 || y > 2035) return;
+    if (m === state.month && y === state.year) return;
+    savePrevSnapshot();
+    state.month = m; state.year = y;
+    const n = daysInMonth(y, m);
+    const ns = [];
+    for (let d = 1; d <= n; d++) {
+      const old = state.schedule[d - 1];
+      ns.push(old ? { day: d, assignments: old.assignments, note: old.note } : { day: d, assignments: [], note: '' });
+    }
+    state.schedule = ns;
+    saveState();
+    refreshAll();
+    toast(`تم تغيير الشهر إلى ${MONTHS_AR[m]} ${y} (${n} يوم)`, 'info');
+  }
+
+  function init() {
+    state = loadState();
+    setSaveUI('saved', state.lastSavedAt);
+
+    document.getElementById('sel-month').addEventListener('change', handlePeriodChange);
+    document.getElementById('sel-year').addEventListener('change', handlePeriodChange);
+    document.getElementById('per-day-24').addEventListener('change', e => {
+      state.settings.perDay24 = Math.max(1, Math.min(29, parseInt(e.target.value, 10) || 6));
+      e.target.value = state.settings.perDay24;
+      saveState();
+    });
+    document.getElementById('per-day-12').addEventListener('change', e => {
+      state.settings.perDay12 = Math.max(0, Math.min(29, parseInt(e.target.value, 10) || 0));
+      e.target.value = state.settings.perDay12;
+      saveState();
+    });
+
+    document.getElementById('emp-filter-input').addEventListener('input', e => { ui.empFilter = e.target.value; renderNamesGrid(); });
+    document.getElementById('rev-search').addEventListener('input', e => { ui.revSearch = e.target.value; renderReviewTable(); });
+    document.getElementById('bulk-search').addEventListener('input', e => { ui.bulkSearch = e.target.value; renderBulkModalList(); });
+
+    ['company-in', 'gen-note-in', 'ops-mgr-in', 'sec-mgr-in'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        state.company.name = document.getElementById('company-in').value;
+        state.company.generalNote = document.getElementById('gen-note-in').value;
+        state.company.opsManager = document.getElementById('ops-mgr-in').value;
+        state.company.secManager = document.getElementById('sec-mgr-in').value;
+        saveState();
+      });
+    });
+
+    refreshAll();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
