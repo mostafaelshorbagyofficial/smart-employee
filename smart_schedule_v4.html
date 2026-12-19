@@ -434,9 +434,12 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
       </div>
 
       <div class="bulk-actions-row">
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button class="btn btn-outline btn-sm" onclick="bulkSelectAllAvailable()">☑ تحديد المتاحين</button>
           <button class="btn btn-outline btn-sm" onclick="bulkClearSelection()">☐ مسح التحديد</button>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#1F4E79;cursor:pointer">
+            <input type="checkbox" id="bulk-block-consec" checked onchange="renderBulkModalList()"> منع يومين متتاليين
+          </label>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
           <span style="color:#475569" id="bulk-slot-info"></span>
@@ -702,7 +705,17 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     return { c24, c12, total: d.assignments.length, locked };
   }
 
-  function addAssignmentsBulk(di, empIds, shiftType) {
+  function getAdjacentAssignedDay(di, empId) {
+    if (di > 0 && state.schedule[di - 1].assignments.some(a => a.empId === empId)) {
+      return { day: state.schedule[di - 1].day, rel: 'أمس' };
+    }
+    if (di < state.schedule.length - 1 && state.schedule[di + 1].assignments.some(a => a.empId === empId)) {
+      return { day: state.schedule[di + 1].day, rel: 'غداً' };
+    }
+    return null;
+  }
+
+  function addAssignmentsBulk(di, empIds, shiftType, blockConsecutive = true) {
     const day = state.schedule[di];
     if (!day) return { added: [], rejected: [{ name: 'اليوم', reason: 'تاريخ غير صالح' }] };
     const counts = getEmployeeCounts();
@@ -718,7 +731,7 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
       if (!emp) { rejected.push({ name: id, reason: 'الفرد غير موجود' }); return; }
       if (onDay.has(id)) {
         const cur = day.assignments.find(a => a.empId === id);
-        rejected.push({ name: emp.name, reason: `مُعيّن بالفعل في هذا اليوم (${cur.type} ساعة)` });
+        rejected.push({ name: emp.name, reason: `مكرر — مُعيّن بالفعل في هذا اليوم (${cur.type} ساعة)` });
         return;
       }
       const rec = counts.get(id);
@@ -727,6 +740,13 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
       if (used >= lim) {
         rejected.push({ name: emp.name, reason: `وصل للحد الأقصى لنوبات ${shiftType} ساعة (${used}/${lim})` });
         return;
+      }
+      if (blockConsecutive) {
+        const adj = getAdjacentAssignedDay(di, id);
+        if (adj) {
+          rejected.push({ name: emp.name, reason: `مُعيّن ${adj.rel} (يوم ${adj.day}) — ممنوع التشغيل يومين متتاليين` });
+          return;
+        }
       }
       if (curDay >= maxDay) {
         rejected.push({ name: emp.name, reason: `تم بلوغ الحد اليومي لنوبات ${shiftType} ساعة (${maxDay})` });
@@ -1322,13 +1342,15 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     const rows = state.employees.filter(e => !q || e.name.toLowerCase().includes(q)).map(e => {
       const rec = counts.get(e.id);
       const onDay = day.assignments.find(a => a.empId === e.id);
+      const adj = getAdjacentAssignedDay(di, e.id);
       const used = ui.bulkShift === '24' ? rec.a24 : rec.a12;
       const lim = ui.bulkShift === '24' ? e.max24 : e.max12;
       const rem = lim - used;
 
       let dot = 'dot-g', stCls = '', stBadge = '<span class="badge b12">متاح</span>';
-      if (onDay) { dot = 'dot-b'; stCls = ' st-assigned'; stBadge = `<span class="badge b24">مُعيّن (${onDay.type}س)</span>`; }
+      if (onDay) { dot = 'dot-b'; stCls = ' st-assigned'; stBadge = `<span class="badge b24">مُعيّن اليوم (${onDay.type}س)</span>`; }
       else if (rem <= 0) { dot = 'dot-r'; stCls = ' st-exceeded'; stBadge = '<span class="badge berr">مكتمل الحصة</span>'; }
+      else if (adj) { dot = 'dot-o'; stBadge = `<span class="badge bwarn">🔁 عمل ${adj.rel} (يوم ${adj.day})</span>`; }
       else if (rem === 1) { dot = 'dot-o'; stBadge = '<span class="badge bwarn">قريب من الحد</span>'; }
 
       const chk = ui.bulkSelected.has(e.id);
@@ -1337,7 +1359,7 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
         <div class="bulk-name"><span class="dot ${dot}"></span><span>${esc(e.name)}</span></div>
         <div class="bulk-q">
           <span>24س: <strong>${rec.a24}/${e.max24}</strong> (متبقي ${Math.max(0, e.max24 - rec.a24)})</span>
-          <span>| 12س: <strong>${rec.a12}/${e.max12}</strong></span>
+          <span>| 12س: <strong>${rec.a12}/${e.max12}</strong> (متبقي ${Math.max(0, e.max12 - rec.a12)})</span>
         </div>
         ${stBadge}
       </label>`;
@@ -1354,6 +1376,7 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     btn.className = `btn ${ui.bulkShift === '24' ? 'btn-blue' : 'btn-green'} btn-sm`;
     btn.disabled = n === 0;
   }
+  window.renderBulkModalList = renderBulkModalList;
 
   function refreshAll() {
     renderPeriodControls();
@@ -1682,9 +1705,11 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
     const day = state.schedule[ui.bulkDayIndex];
     const counts = getEmployeeCounts();
     const q = ui.bulkSearch.trim().toLowerCase();
+    const blockConsec = document.getElementById('bulk-block-consec')?.checked ?? true;
     state.employees.forEach(e => {
       if (q && !e.name.toLowerCase().includes(q)) return;
       if (day.assignments.some(a => a.empId === e.id)) return;
+      if (blockConsec && getAdjacentAssignedDay(ui.bulkDayIndex, e.id)) return;
       const rec = counts.get(e.id);
       const rem = ui.bulkShift === '24' ? (e.max24 - rec.a24) : (e.max12 - rec.a12);
       if (rem > 0) ui.bulkSelected.add(e.id);
@@ -1701,7 +1726,8 @@ table.review-tbl tbody tr.row-highlight td{background:#fef9c3}
   window.executeBulkAdd = function() {
     const ids = Array.from(ui.bulkSelected);
     if (!ids.length) return;
-    const res = addAssignmentsBulk(ui.bulkDayIndex, ids, ui.bulkShift);
+    const blockConsec = document.getElementById('bulk-block-consec')?.checked ?? true;
+    const res = addAssignmentsBulk(ui.bulkDayIndex, ids, ui.bulkShift, blockConsec);
     if (res.added.length) ui.bulkSelected.clear();
 
     const fb = document.getElementById('bulk-feedback');
